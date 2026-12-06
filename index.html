@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'self'; font-src 'none'; worker-src 'self'; manifest-src 'self'; form-action http://192.168.178.126:8080">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Korrektur">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Korrektur</title>
+<style>
+/* Korrektur-App (Schulmodus). Offline, Systemschrift, Daten nur auf diesem iPad. */
+:root{--bg:#F4F2EE;--card:#fff;--side:#FBFAF8;--ink:#1E2A3A;--mut:#5B6472;--line:#D9D5CE;--btn:#CFCAC1;--blue:#2B4C7E;--soft:#ECE9E3;--ok:#2E7D4F;--mid:#B7860B;--bad:#B3261E}
+*{box-sizing:border-box;min-width:0}
+html,body,#root{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7FA3D6;outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);flex-shrink:0}
+header .t{display:flex;flex-direction:column;line-height:1.2}
+header .t b{font-size:18px}header .t span{font-size:13px;color:var(--mut)}
+.grow{flex-grow:1}
+.b{white-space:nowrap;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--btn);background:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.b.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.b.big{height:64px;padding:0 26px;font-size:19px;border-radius:14px}
+.b:disabled{opacity:.35}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:4px;gap:2px}
+.seg button{height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:15px}
+.seg button.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.body{display:flex;flex-grow:1;min-height:0}
+.rail{width:60px;flex-shrink:0;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0 12px;gap:10px}
+.thermo{position:relative;flex-grow:1;width:48px}
+.tube{position:absolute;top:0;bottom:0;left:12px;width:24px;border-radius:12px;background:var(--soft);border:2px solid var(--btn);overflow:hidden}
+.fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,#E5484D,#F08C2E,#E9C23A,#4CAF6A,#3D8FD6,#7B5CC8);background-size:100% var(--H);background-position:bottom;transition:height .5s}
+.star{position:absolute;left:5px;width:10px;height:10px}
+.bulb{position:absolute;left:4px;width:40px;height:40px;margin-bottom:-20px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;transition:bottom .5s}
+@media (prefers-reduced-motion:reduce){.fill,.bulb{transition:none}}
+nav.list{width:250px;flex-shrink:0;background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:4px}
+nav.list button{display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent;border-radius:10px;padding:8px 10px;min-height:52px}
+nav.list button.cur{background:#E4EAF3}
+nav.list .n{font-weight:600;display:block}nav.list .s{font-size:13px;color:var(--mut)}
+main{flex-grow:1;min-width:0;display:flex;flex-direction:column;padding:14px 18px 12px;gap:12px;overflow:hidden}
+.scroll{flex-grow:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+aside{width:300px;flex-shrink:0;background:var(--side);border-left:1px solid var(--line);padding:14px 16px;overflow:auto;font-size:15px}
+aside h2{font-size:17px;margin:0 0 8px}aside h3{font-size:15px;margin:14px 0 4px}
+aside ol,aside ul{margin:0;padding-left:20px}aside li{margin:2px 0}
+aside .note{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{white-space:nowrap;height:48px;padding:0 14px;border-radius:12px;border:2px solid transparent;background:#fff;display:flex;align-items:center;gap:8px;font-size:15px}
+.tabs button.on{border-color:var(--c,var(--blue))}
+.tabs .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.thead{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:14px;color:#fff;background:var(--c)}
+.thead h1{margin:0;font-size:22px;flex-grow:1}
+.thead .b{border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.15);color:#fff;font-weight:600}
+.row{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--soft)}
+.row:last-child{border-bottom:0}
+.rh{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.rh .l{font-weight:600;flex-grow:1}.rh .m{color:var(--mut);font-size:15px;white-space:nowrap}
+.val{min-width:56px;text-align:right;font-weight:800;font-size:22px}
+.v-ok{color:var(--ok)}.v-mid{color:var(--mid)}.v-bad{color:var(--bad)}.v-none{color:#A8A29A}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pk{width:64px;height:56px;border-radius:12px;border:1px solid var(--btn);background:#fff;font-size:20px;font-weight:600}
+.pk.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pk.h{width:64px;font-size:17px;background:var(--soft)}
+.pk.h.on{background:#7B8DB0;color:#fff}
+.crit{display:flex;align-items:center;gap:8px;padding:4px 0}
+.crit .ct{flex-grow:1;font-size:15px}.crit .ct i{color:var(--mut);font-style:normal}
+.tri{display:flex;gap:4px}
+.tri button{width:52px;height:44px;border-radius:10px;border:1px solid var(--btn);background:#fff;font-size:18px}
+.tri button.on1{background:var(--ok);border-color:var(--ok);color:#fff}
+.tri button.on5{background:var(--mid);border-color:var(--mid);color:#fff}
+.tri button.on0{background:var(--bad);border-color:var(--bad);color:#fff}
+.cnt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cnt button{width:64px;height:64px;border-radius:32px;border:1px solid var(--btn);background:#fff;font-size:28px}
+.cnt button.plus{border-color:var(--blue);background:#EEF2F8;color:var(--blue)}
+.cnt .cn{min-width:90px;text-align:center;font-size:15px;color:var(--mut)}
+.cnt .cn b{display:block;font-size:24px;color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.two h2{margin:0 0 2px;font-size:18px}
+.foot{display:flex;align-items:center;gap:8px;flex-shrink:0}.foot .b.big{padding:0 16px;font-size:18px}.foot .sum{flex-shrink:0}.foot .open{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum{white-space:nowrap;display:flex;align-items:baseline;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 14px;font-size:15px;color:var(--mut)}
+.sum b{font-size:22px}
+.center{flex-grow:1;min-height:0;display:flex;overflow:auto;padding:4px 0 24px}.center>.panel{margin:auto}
+.panel{width:min(620px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 32px;display:flex;flex-direction:column;gap:16px}
+.panel h1{margin:0;font-size:28px;line-height:1.15}
+.panel .k{font-size:15px;font-weight:600;color:var(--mut)}
+input.txt{height:64px;border:2px solid var(--blue);border-radius:12px;padding:0 16px;font-family:inherit;font-weight:600;font-size:24px;color:var(--ink);width:100%}
+input.num{width:110px;height:64px;border:2px solid var(--blue);border-radius:12px;font-family:inherit;font-weight:700;font-size:28px;text-align:center}
+textarea{width:100%;border:1px solid var(--btn);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:17px;line-height:1.4;color:var(--ink);resize:none;min-height:110px;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:10px;background:var(--bg);font-size:16px;border:0}
+.tz{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tz>span{font-size:14px;font-weight:600;color:var(--mut);width:100%;margin-bottom:-2px}
+.tz button{min-height:40px;padding:0 12px;border-radius:20px;font-size:15px;border:1px solid}
+.tz.lob button{background:#E6F2E6;border-color:#9CC89F;color:#1E5E2B}
+.tz.tip button{background:#FBEFD9;border-color:#E5C48A;color:#7A4E00}
+.tz.th button{background:#fff;border-color:var(--btn);color:var(--ink)}.tz.th button:disabled{opacity:.4}
+.tz.st button{background:transparent;border:0;padding:4px;min-height:48px;opacity:.55;border-radius:50%}.tz.st button.on{opacity:1}.sg{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border:2px solid var(--gc);background:var(--gb);border-radius:14px;padding:6px 10px 6px 12px}.sg>b{color:var(--gc);font-size:14px;width:100%}.tz.st .stk{width:116px;height:116px}.sg.akt{box-shadow:0 0 0 3px var(--gc)}
+.stk{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:124px;height:124px;border-radius:50%;border:4px double #B3261E;padding:10px 12px;color:#B3261E;font:15px/1.1 'Chalkboard SE','Chalkboard','Comic Sans MS',cursive;transform:rotate(-8deg);background:#fff;text-align:center;box-sizing:border-box;overflow:hidden}.stk svg{width:50px;height:50px;flex-shrink:0}
+.merk{border:2px dashed var(--blue);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;background:#fff}
+.merk>b:first-child{width:100%;font-size:14px;color:var(--blue)}.merk .w{font-size:20px;font-weight:700;color:#B3261E}.merk svg{height:46px;width:auto}
+.ewhimg{display:block;width:100%;max-width:1000px;margin:0 auto 14px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.warn{background:#FBEFD9;border-radius:10px;padding:10px 14px;font-size:15px}
+.overlay{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:18px 22px;z-index:5}
+.overlay .bar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.overlay h1{margin:0;font-size:24px;flex-grow:1}
+table{border-collapse:collapse;background:#fff;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{background:var(--soft);font-weight:600}
+td.nm,th.nm{text-align:left;white-space:normal;min-width:140px}
+td.g,th.g{font-weight:700}
+.dlg{position:fixed;inset:0;background:rgba(30,42,58,.4);display:flex;align-items:center;justify-content:center;z-index:9}
+.dlg .panel{width:min(480px,92vw)}.dlg .panel.wide{width:min(860px,94vw);max-height:90vh;overflow:auto}
+.pick>*{flex-shrink:0}.pick .tz button.on{background:var(--blue);border-color:var(--blue);color:#fff}.pick h3{margin:6px 0 0;font-size:15px;color:var(--mut)}.pick .tz button{background:#fff;border-color:var(--btn);color:var(--ink)}
+.lock{display:inline-flex;align-items:center;gap:4px}
+/* Notenbuch */
+.seg.big button{height:46px;padding:0 22px;font-size:17px}.seg.big button.on{color:#fff}
+.nbmain{flex-grow:1;overflow:auto;padding:22px 26px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+section.tile[data-a]:active{transform:scale(.99)}.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.tile h2{margin:0;font-size:28px}.tile.add{align-items:center;justify-content:center;min-height:150px;border:2px dashed var(--btn);background:transparent;color:var(--blue);font-size:18px;font-weight:600}
+.hint{display:flex;gap:8px;align-items:baseline;font-size:15px}.hint i{width:10px;height:10px;border-radius:5px;flex-shrink:0}
+.warnb{border-color:#E5C48A;background:#FBEFD9}
+.info{margin:14px 22px 0;padding:12px 16px;border-radius:12px;background:#E3E9F3;border:1px solid var(--blue);font-size:15px}
+.modebar{margin:14px 22px 0;padding:10px 16px;border-radius:14px;background:#fff;border:2px solid var(--blue);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.modebar label{display:flex;align-items:center;gap:8px;font-weight:600}
+input.inl{height:44px;border:1px solid var(--btn);border-radius:10px;padding:0 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.nbtab{flex-grow:1;min-height:0;overflow:auto;margin:14px 22px 18px;background:#fff;border:1px solid var(--line);border-radius:16px}
+table.nbt{width:100%;border-collapse:separate;border-spacing:0;font-size:17px}
+.nbt th{position:sticky;top:0;z-index:1;background:#FBFAF8;border:0;border-bottom:2px solid var(--line);font-size:15px;text-align:center;padding:8px 6px;white-space:nowrap}
+.nbt th small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+.nbt td{border:0;border-bottom:1px solid var(--soft);text-align:center;padding:5px 6px;height:52px;font-weight:600}
+.nbt .nm{text-align:left;padding-left:16px;min-width:190px}.nbt td.nm{font-weight:600}
+.nbt .gl{border-left:1px solid var(--line)}
+.nbt tr.kr{cursor:pointer}
+.nbt tr.kr td{background:var(--rb,#fff)}.nbt tr.kr:active td{background:#EEF2F8}
+.nbt td.mu{color:#A8A29A;font-weight:400;font-size:15px}.nbt td.fe,.fe{color:#B26A00;font-size:14px;font-weight:600}
+.nbt td.st{color:var(--blue);font-weight:800}.nbt td.pr{color:#7A808A;font-style:italic;font-weight:400}.nbt td.av{color:var(--mut);font-weight:400;font-size:16px}
+.colb{border:0;background:transparent;font:inherit;font-weight:600;color:var(--blue);text-decoration:underline;padding:4px}
+.rk{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;border:2px solid var(--bad);color:var(--bad);font-weight:700}
+i.alt{display:inline-block;width:10px;height:10px;border-radius:5px;background:#B26A00;margin-left:6px}
+.bel{display:inline-block;padding:1px 8px;border-radius:7px;font-size:14px;font-weight:700;background:#E3E9F3;color:var(--blue)}.bel.m{background:var(--soft);color:var(--mut)}
+.kasp{margin:14px 22px 0;padding:10px 14px 6px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.kasp table{width:100%;border-collapse:collapse;table-layout:fixed}.kasp th{font-size:15px;font-weight:600;color:var(--mut);padding:2px 0}
+.kasp td{text-align:center;vertical-align:bottom;height:56px;font-size:17px}.kasp .kbar{width:60%;margin:0 auto 2px;border-radius:4px 4px 0 0}
+.kasp p{margin:6px 0 0;font-size:16px}
+.karow,.zrow{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--soft)}
+.kn{width:200px;flex-shrink:0}.kv{min-width:70px;text-align:right;font-size:22px;font-weight:700;color:var(--blue)}.zi{width:150px;flex-shrink:0;font-size:15px;color:var(--mut)}
+.picks2{display:flex;flex-wrap:wrap;gap:5px;flex-grow:1}
+.gb{height:46px;min-width:50px;border-radius:10px;font-size:18px;font-weight:700;background:#fff;color:var(--ink);border:2px solid var(--btn)}
+.gb.sm{min-width:40px;font-size:16px}.gb.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.gb.fe{padding:0 12px;font-size:15px;color:#B26A00;border-color:#E3C79A}.gb.fe.on{background:#B26A00;color:#fff;border-color:#B26A00}
+.gb.vs{--vc:#3D7BD9;box-shadow:0 0 0 3px var(--vc);position:relative}.gb.vg{--vc:#2E9E5B}.gb.vy{--vc:#E0A800}.gb.vr{--vc:#C62828}.gb.vs::after{content:'Vorschlag';position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:var(--vc);color:#fff;font-size:10px;font-weight:700;line-height:1;padding:2px 5px;border-radius:6px;white-space:nowrap}
+.pinD{display:flex;gap:16px;justify-content:center;margin:4px 0}.pinD i{width:18px;height:18px;border-radius:50%;border:2px solid var(--blue)}.pinD i.f{background:var(--blue)}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center}.pad button{height:64px;border-radius:32px;font-size:28px;font-weight:600;background:#fff;border:2px solid var(--btn);color:var(--ink)}.pad button:active{background:var(--blue);color:#fff}.pad .lr{border:none;background:none;font-size:18px}
+.gg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.gg .gb{min-width:0}
+.prop{min-height:52px;border-radius:12px;font-size:16px;font-weight:700;padding:0 12px;font-family:inherit}
+.prop.on{background:var(--blue);color:#fff;border:2px solid var(--blue)}.prop.on2{background:#E3E9F3;color:var(--blue);border:2px solid var(--blue)}
+.prop.vs{background:#fff;color:var(--blue);border:2px dashed var(--blue)}.prop.no{background:var(--bg);color:#7A808A;border:2px solid var(--soft)}
+.kwrap{flex-grow:1;min-height:0;display:flex;gap:14px;padding:14px 18px}
+.kleft{width:320px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;overflow:auto;background:transparent;border:0;padding:0}
+.seg button{white-space:nowrap}.modebar>span.grow{flex:1 1 420px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.box h2{margin:0;font-size:16px}.box .li{display:flex;align-items:baseline;gap:8px}.box .li b{font-size:20px}.box .li b.bad{color:var(--bad)}.box .li small{font-size:13px;color:var(--mut)}
+.box .lib{border:0;background:transparent;padding:4px 0;text-align:left;font:inherit}.box .sum2{border-top:1px solid var(--soft);padding-top:6px;font-size:15px;color:var(--mut)}
+.box .calc{font-size:14px;color:var(--mut);line-height:1.4}
+.rund{width:44px;height:44px;border-radius:22px;border:0;background:var(--blue);color:#fff;font-size:24px;font-weight:700}
+.kmid{flex-grow:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;padding:0;gap:0}
+.heute{margin:0 18px;padding:12px 14px;border:2px solid var(--blue);border-radius:14px;display:flex;flex-direction:column;gap:8px}
+.verlauf{flex-grow:1;overflow:auto;padding:4px 18px 14px}
+.verlauf h3{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.ve{display:flex;gap:12px;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--soft);background:transparent;text-align:left;font:inherit}.vd{width:50px;flex-shrink:0;font-size:14px;color:var(--mut)}
+.pill{display:inline-block;padding:4px 10px;border-radius:8px;font-size:15px;line-height:1.35;background:var(--b2);color:var(--fg);border:1px solid var(--bd)}
+.pill.pb{min-height:40px;font-family:inherit;text-align:left}
+.kbem{width:390px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:14px}
+.bh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bm{min-height:44px;padding:6px 12px;border-radius:10px;font-size:15px;text-align:left;background:var(--b2);color:var(--fg);border:2px solid var(--bd);font-family:inherit}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#22262E;color:#fff;border-radius:14px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:14px;font-size:16px;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast button{min-height:44px;padding:0 16px;border-radius:10px;border:none;background:#fff;color:#22262E;font-size:16px;font-weight:700}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;align-content:start;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:12px}
+.mk{min-height:58px;border-radius:12px;border:2px solid var(--btn);background:#fff;text-align:left;padding:6px 12px;font-size:17px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;justify-content:center;font-family:inherit}
+.mk small{font-weight:400;font-size:13px;color:var(--mut)}.mk.on{background:var(--blue);border-color:var(--blue);color:#fff}.mk.on small{color:#DDE6F5}
+.bm.on{background:var(--fg);color:#fff;border-color:var(--fg);font-weight:600}
+.fl{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.chip.onc{background:var(--blue);color:#fff}
+.rot{background:var(--bad);color:#fff;border-color:var(--bad)}
+a.b{text-decoration:none;color:#fff}
+.nmk{height:56px;font-size:18px;justify-content:flex-start}
+.nmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+/* Fachfarben: Englisch grün, Informatik anthrazit */
+header.fach{box-shadow:inset 0 5px 0 var(--fc);padding-top:12px}
+.fb{display:inline-block;background:var(--fc);color:#fff;border-radius:7px;padding:1px 9px;font-size:13px;font-weight:700;vertical-align:3px;margin-right:8px}
+.tile.fk{border-top:7px solid var(--fc)}.tile h2{white-space:nowrap}
+header .t span.fb{color:#fff;font-size:13px}
+.seg.big button.on{background:var(--fc,var(--blue))}
+.macst{border:0;background:transparent;font-size:14px;padding:4px 8px;border-radius:8px;color:var(--ok);font-weight:600;height:auto;white-space:nowrap}.macst.w{background:#FBEFD9;color:#8A5300}
+.mrow{display:flex;gap:8px;align-items:center}.mrow .inl{min-width:0}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:16px}.ck>i{font-style:normal;width:24px;flex-shrink:0;text-align:center;font-weight:800}
+.vor{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}.vor b{color:var(--ink)}
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body{overflow:visible;background:#fff;font-size:11pt}
+ .app,.dlg,.overlay .bar,.noprint{display:none!important}
+ .overlay{position:static;padding:0;overflow:visible;background:#fff}
+ table{font-size:9.5pt}th,td{padding:3px 5px}
+}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:20px">Lädt …</p></div>
+<script>
+{
+/* ---------- Woher kommt die App? Mac (http, Heim-WLAN) oder GitHub Pages (https, „Schulmodus“: läuft ohne Mac) ---------- */
+const AMMAC=location.protocol==='http:',SCHULE=location.protocol==='https:';
+const MAC='http://192.168.178.126:8080'; /* feste Adresse des Macs im Heim-WLAN (FRITZ!Box) */
+/* Schulmodus: http-Anfragen an den Mac sind aus https gesperrt → Formular in einem neuen Fenster (Mac-Seite) */
+function macForm(pfad,daten){const f=document.createElement('form');f.method='post';f.action=MAC+pfad;f.target='_blank';f.acceptCharset='utf-8';f.style.display='none';
+ const i=document.createElement('input');i.type='hidden';i.name='daten';i.value=typeof daten==='string'?daten:JSON.stringify(daten);f.appendChild(i);document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),2000)}
+/* ---------- Kein EWH fest eingebaut: EWHs kommen als _App.pdf aus „Dateien“ und bleiben nur auf dem iPad ---------- */
+const EWH_STD={id:'kein-ewh',titel:'Kein EWH',kurz:'–',untertitel:'',summen:{},tasks:[{id:'1',name:'–',lines:[{id:'1',lab:'–',max:1}]}],key:[['1',1],['6',0]]};
+/* Der EWH der laufenden Korrektur steht in S.ewh (vom Mac geladen, Format ewh-1); ältere Korrekturen ohne S.ewh = EWH_STD */
+let EWH,LINES,MAX,CHECK=[];
+const TMAX=t=>t.lines.reduce((a,l)=>a+l.max,0);
+const FARBEN=['#2F6DB5','#1F7A7A','#6B4FA0','#9A6B2F','#A0452F','#3F7A3A','#8A3F78','#4F5FA0'];
+function setEwh(def){const d=JSON.parse(JSON.stringify(def||EWH_STD));if(!d.id)d.id=EWH_STD.id;
+ d.tasks.forEach((t,i)=>{if(!t.c)t.c=FARBEN[i%FARBEN.length];t.lines.forEach(l=>{if(l.cnt&&!l.cntl)l.cntl={W:'Wortschatz',G:'Grammatik',R:'Rechtschreibung',O:'Orthografie'}[l.cnt]||l.cnt;if(t.writing&&l.col==null)l.col=l.cnt?1:0})});
+ EWH=d;LINES=EWH.tasks.flatMap(t=>t.lines.map(l=>Object.assign(l,{task:t})));MAX=LINES.reduce((a,l)=>a+l.max,0);
+ CHECK=[];const so=EWH.summen||{};EWH.tasks.forEach(t=>{if(so[t.id]!=null&&so[t.id]!==TMAX(t))CHECK.push(`Aufgabe ${t.id}: Zeilen ${TMAX(t)} ≠ ${so[t.id]}`)});
+ if(so.gesamt!=null&&so.gesamt!==MAX)CHECK.push(`Gesamt ${MAX} ≠ ${so.gesamt}`);if(EWH.key[0][1]>MAX)CHECK.push('Schlüssel beginnt über der Höchstpunktzahl')}
+function ewhSync(){if(!S)return;const id=S.ewh?S.ewh.id:EWH_STD.id;if(!EWH||EWH.id!==id)setEwh(S.ewh);if(SCHULE&&EWHPDF.id!==EWH.id)ewhPdfLaden(EWH.id)}
+setEwh(null);
+
+/* ---------- Helfer ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ceilH=x=>Math.ceil(x*2-1e-9)/2;
+const fmt=v=>v==null?'–':String(v).replace('.',',');
+const cls=(v,m)=>v==null?'v-none':v>=.8*m?'v-ok':v>=.5*m?'v-mid':'v-bad';
+const grade=p=>EWH.key.find(k=>p>=k[1])[0];
+const gnum=g=>+g[0]+(g[1]==='+'?-.3:g[1]==='−'?.3:0);
+
+/* ---------- Zustand + Autosave (IndexedDB, Fallback localStorage) ---------- */
+let S=null, undo=[], ui={half:{},dlg:null,ov:null,ch:{},sel:[],krank:[]};
+const DB='ewh-schnellstart-ka2-kl5';
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+async function load(){try{const d=await db();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){try{return JSON.parse(localStorage.getItem(DB))}catch(_){return null}}}
+let saveOk=true;
+async function save(){ewhSync();const data=JSON.parse(JSON.stringify(S));try{const d=await db();await new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(data,'state');tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});saveOk=true}catch(e){try{localStorage.setItem(DB,JSON.stringify(data));saveOk=true}catch(_){saveOk=false}}macKopie();macNb();if(S&&S.klasse)nbSyncKA();const el=$('#saved');if(el)el.textContent=saveOk?'gespeichert':'⚠ nicht gespeichert'}
+async function wipe(){try{const d=await db();d.transaction('kv','readwrite').objectStore('kv').delete('state')}catch(e){}try{localStorage.removeItem(DB)}catch(e){}}
+
+const newStu=()=>({name:'',v:{},cnt:{},chk:{},com:''});
+const stu=()=>S.st[S.si];
+const filled=s=>LINES.filter(l=>s.v[l.id]!=null).length;
+const isDone=s=>s.name.trim()&&filled(s)===LINES.length;
+const tsum=(s,t)=>t.lines.reduce((a,l)=>a+(s.v[l.id]||0),0);
+const total=s=>LINES.reduce((a,l)=>a+(s.v[l.id]||0),0);
+
+function change(fn){undo.push({si:S.si,ti:S.ti,snap:JSON.stringify(stu())});if(undo.length>80)undo.shift();fn(stu());save();render()}
+function comPush(alt){const h=ui.ch[S.si]=ui.ch[S.si]||[];if(h[h.length-1]!==alt)h.push(alt);if(h.length>60)h.shift()}
+function themenRein(tpl,ts){
+ const liste=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' und '+l[l.length-1];
+ if(tpl.startsWith('Schon richtig'))ts=ts.map(t=>t.replace(/^den /,'der '));
+ change(x=>{comPush(x.com);x.az=x.az||{};const alt=x.az[tpl],altSatz=alt&&tpl.replace('…',liste(alt));
+  if(alt&&x.com.includes(altSatz)){const neu=alt.concat(ts.filter(t=>!alt.includes(t)));x.az[tpl]=neu;x.com=x.com.replace(altSatz,tpl.replace('…',liste(neu)))}
+  else{const neu=[...new Set(ts)];x.az[tpl]=neu;const c=x.com.trimEnd();x.com=(c?c+' ':'')+tpl.replace('…',liste(neu))}})}
+function doUndo(){const u=undo.pop();if(!u)return;S.st[u.si]=JSON.parse(u.snap);S.si=u.si;S.ti=u.ti;save();render()}
+
+/* ---------- Bausteine ---------- */
+function picks(l,v){
+ const big=l.max>4,h=!!ui.half[l.id];let vals=[];
+ if(big){for(let i=0;i<=l.max;i++){const x=h?i+.5:i;if(x<=l.max)vals.push(x)}}
+ else for(let x=0;x<=l.max;x+=.5)vals.push(x);
+ return `<div class="picks">${vals.map(x=>`<button class="pk${v===x?' on':''}" data-a="set" data-l="${l.id}" data-x="${x}">${x%1?(Math.floor(x)||'')+'½':x}</button>`).join('')}${big?`<button class="pk h${h?' on':''}" data-a="half" data-l="${l.id}" aria-pressed="${h}">+½</button>`:''}</div>`;
+}
+function lineRow(s,l){
+ const v=s.v[l.id];let extra='';
+ if(l.chk){const st=s.chk[l.id]||[];
+  extra=l.chk.map((c,i)=>`<div class="crit"><span class="ct">${esc(c.t)} <i>${fmt(c.p)} P.</i></span><div class="tri">${[[1,'✓','voll'],[.5,'½','teilweise'],[0,'✗','nicht']].map(([x,sy,lb])=>`<button class="${st[i]===x?'on'+(x===.5?5:x):''}" aria-label="${lb}" data-a="chk" data-l="${l.id}" data-i="${i}" data-x="${x}">${sy}</button>`).join('')}</div></div>`).join('')}
+ if(l.cnt){const n=s.cnt[l.cnt]||0;
+  extra=`<div class="cnt"><button aria-label="${l.cntl}fehler abziehen" data-a="cnt" data-l="${l.id}" data-x="-1">−</button><span class="cn"><b>${n}</b>${l.cntl}</span><button class="plus" aria-label="${l.cntl}fehler hinzufügen" data-a="cnt" data-l="${l.id}" data-x="1">+</button><span style="color:var(--mut);font-size:13px">je Fehler −0,25, aufgerundet auf ½</span></div>`}
+ return `<div class="row"><div class="rh"><span class="l">${esc(l.lab)}</span><span class="m">max. ${fmt(l.max)}</span><span class="val ${cls(v,l.max)}">${fmt(v)}</span></div>${extra}${picks(l,v)}</div>`;
+}
+function taskView(s,t){
+ const sm=tsum(s,t),m=TMAX(t),full=t.lines.every(l=>s.v[l.id]!=null);
+ let inner;
+ if(t.writing){const col=c=>t.lines.filter(l=>l.col===c).map(l=>lineRow(s,l)).join('');
+  inner=`<div class="two"><div class="card"><h2>Inhalt &amp; Textgestaltung</h2>${col(0)}</div><div class="card"><h2>Sprache</h2>${col(1)}</div></div>`}
+ else inner=`<div class="card">${t.lines.map(l=>lineRow(s,l)).join('')}</div>`;
+ return `<div class="thead" style="--c:${t.c}"><h1>Aufgabe ${t.id}: ${esc(t.name)}</h1><span style="font-size:20px;font-weight:700">${full?fmt(sm):'…'} / ${m}</span><button class="b" data-a="full">alles voll</button></div>${inner}`;
+}
+function solView(t){
+ if(!t)return `<h2>Notenschlüssel</h2>${keyTable()}`;
+ if(t.writing)return `<h2>Aufgabe ${esc(t.id)}: Erwartung</h2>${Object.entries(t.sol||{}).map(([k,v])=>`<h3>${esc(k)}</h3><p style="margin:0">${esc(v)}</p>`).join('')}`;
+ return `<h2>Lösung Aufgabe ${t.id}</h2>${t.lines.map(l=>`<h3>${esc(l.lab)}${l.per?` <span class="note">(${esc(l.per)})</span>`:''}</h3>${l.plain?`<ul>${(l.sol||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<ol>${(l.sol||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}${l.hint?`<p class="note" style="margin:4px 0 0">${esc(l.hint)}</p>`:''}`).join('')}`;
+}
+function keyTable(){return `<table style="font-size:14px"><tr><th>Note</th><th>ab P.</th></tr>${EWH.key.map(k=>`<tr><td style="text-align:center">${k[0]}</td><td>${k[1]}</td></tr>`).join('')}</table>`}
+
+function thermo(){
+ const N=S.st.length,prog=S.st.reduce((a,s)=>a+(isDone(s)?1:filled(s)/LINES.length),0)/N;
+ const hue=y=>`hsl(${Math.round(0+y*265)} 75% 52%)`;
+ const stars=Array.from({length:9},(_,i)=>{const y=(i+.6)/9.6;if(y>prog)return'';const tint=i%2?'#fff':`hsl(${Math.round(y*265)} 90% 85%)`;return `<svg class="star" viewBox="0 0 10 10" style="bottom:calc(${(y*100).toFixed(1)}% - 5px)"><path d="M5 0L6.2 3.8L10 5L6.2 6.2L5 10L3.8 6.2L0 5L3.8 3.8Z" fill="${tint}"/></svg>`}).join('');
+ return `<div class="thermo" role="img" aria-label="Fortschritt ${Math.round(prog*100)} Prozent"><div class="tube" style="--H:${100/Math.max(prog,.02)}%"><div class="fill" style="height:${(prog*100).toFixed(1)}%"></div>${stars}</div><div style="position:absolute;top:20px;bottom:20px;left:0;right:0"><div class="bulb" style="bottom:${(prog*100).toFixed(1)}%;background:${hue(prog)}">${S.si+1}</div></div></div><span style="font-size:14px;font-weight:700">${S.st.filter(isDone).length}/${N}</span>`;
+}
+function sideList(){
+ return `<nav class="list" aria-label="Arbeiten"><div style="font-size:13px;font-weight:600;color:var(--mut);padding:0 8px 6px">${S.st.length} Arbeiten · ${S.st.filter(isDone).length} fertig</div>${S.st.map((s,i)=>{const d=isDone(s),f=filled(s);return `<button class="${i===S.si?'cur':''}" data-a="go" data-i="${i}"><span class="grow"><span class="n">${i+1}. ${esc(s.name)||'<i style="color:#A8A29A">ohne Namen</i>'}</span><span class="s">${d?`${fmt(total(s))} P. · fertig`:f?`${f}/${LINES.length} Zeilen`:'offen'}</span></span>${d?`<b style="font-size:20px" class="${cls(total(s),MAX)}">${grade(total(s))}</b>`:''}</button>`}).join('')}</nav>`;
+}
+
+/* ---------- Ansichten ---------- */
+function startView(){
+ const sich=SICHER.filter(b=>b.blob&&!b.abgeschlossen&&b.gesamt);
+ const ks=NB?NB.klassen.filter(k=>k.fach==='en'&&!isS2(k)):[],K=ui.kaK&&nbK(ui.kaK);
+ let wahl;
+ if(K){const A=aktiv(K),n=A.length-ui.krank.length;
+  wahl=`<div style="display:flex;align-items:center;gap:10px"><b style="font-size:20px" class="grow">Klasse ${esc(K.name)} · ${A.length} Kinder</b><button class="b" data-a="kaK" data-k="">andere Klasse</button></div>
+  <span class="k">Wer hat gefehlt? Antippen (nochmal = doch da). Die Noten bekommen den Vermerk „fehlt“, Nachschreiben trägt automatisch nach.</span>
+  <div class="chips">${A.map(k=>{const kr=ui.krank.includes(k.id);return `<button class="chip" data-a="krank" data-c="${k.id}" style="${kr?'background:#B26A00;color:#fff':''}">${kr?'✕ ':''}${esc(kn(k))}</button>`}).join('')}</div>
+  <button class="b pri big" data-a="beginK"${n<1?' disabled':''}>Korrektur starten: ${n} Arbeiten →</button>`}
+ else if(ks.length&&!ui.ohne)wahl=`<span class="k">Welche Klasse hat geschrieben?</span><div class="chips">${ks.map(k=>`<button class="chip" style="font-size:20px;min-height:56px;padding:0 22px;font-weight:700" data-a="kaK" data-k="${k.id}">${esc(k.name)}</button>`).join('')}</div>
+  <button class="b" data-a="ohne" style="align-self:flex-start;height:40px;font-size:15px">ohne Klassenliste (nur Anzahl, Noten werden nicht übertragen)</button>`;
+ else wahl=`${ks.length?'<button class="b" data-a="ohne" style="align-self:flex-start;height:40px;font-size:15px">← doch mit Klassenliste</button>':'<span style="font-size:15px;color:var(--mut)">Tipp: Lege im Notenbuch eine Klasse an – dann wählst du hier die Klasse und die Noten werden übertragen.</span>'}
+ <div style="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap">
+ <label style="display:flex;flex-direction:column;gap:6px;font-weight:600">Schüler in der Klasse<input class="num" id="nAll" type="number" inputmode="numeric" min="1" max="40" value="28"></label>
+ <label style="display:flex;flex-direction:column;gap:6px;font-weight:600">davon krank<input class="num" id="nIll" type="number" inputmode="numeric" min="0" max="40" value="0"></label>
+ <span id="nInfo" style="color:var(--mut);padding-bottom:18px"></span></div>
+ <button class="b pri big" data-a="begin">Korrektur starten →</button>`;
+ return `<div class="center" style="height:100%"><div class="panel">
+ <button class="b" data-a="home" style="align-self:flex-start">⌂ Notenbuch</button>
+ ${sich.length?`<div class="warn" style="display:flex;flex-direction:column;gap:8px"><b>Auf dem Mac liegt eine Sicherung</b>${sich.map(b=>`<button class="b pri" data-a="restore" data-i="${SICHER.indexOf(b)}">Weiterkorrigieren: ${b.fertig} von ${b.gesamt} fertig · Stand ${esc(b.zeit)}</button>`).join('')}</div>`:''}
+ ${ewhWahlHtml()}
+ ${ui.ewhSel?wahl:''}
+ <span style="font-size:14px;color:var(--mut)">Wird auf diesem iPad gespeichert, mit Kopie auf deinem Mac.</span>
+ </div></div>`;
+}
+function ewhWahlHtml(){
+ const V=ui.vorlagen,E=ui.ewhSel;
+ const liste=V==null?`<span style="color:var(--mut)">${SCHULE?'Lese die EWHs auf diesem iPad …':'Frage den Mac nach den EWHs …'}</span>`:SCHULE&&!V.fehler&&!V.length?'<span style="color:var(--mut)">Noch kein EWH auf diesem iPad – unten aus „Dateien“ laden (die _App.pdf vom Mac).</span>':V.fehler?`<div class="warn">${esc(V.fehler)}</div>`:
+  `<div class="chips">${V.map(v=>`<button class="chip${E&&E.id===v.id?' onc':''}" data-a="ewhWahl" data-x="${esc(v.id)}">${esc(v.kurz)} · ${esc(v.titel)}</button>`).join('')}</div>`;
+ let info='';
+ if(E){const T=E.tasks.map(t=>t.lines.reduce((a,l)=>a+l.max,0)),M=T.reduce((a,b)=>a+b,0);
+  info=`<div style="border:2px solid var(--blue);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px"><span class="k">${esc(E.untertitel||'')}</span><b style="font-size:22px">${esc(E.titel)}</b>
+  <span style="color:var(--mut);font-size:15px">${E.tasks.length} Aufgaben: ${T.map(String).join(' + ')} = ${M} P. · beste Note ab ${E.key[0][1]} P.</span></div>`}
+ return `<span class="k">Welche Arbeit korrigierst du?</span>${liste}
+ <label class="b" style="align-self:flex-start;cursor:pointer">📄 Neuen EWH aus „Dateien“ laden …<input type="file" id="ewhDatei" accept="application/pdf,.pdf" style="display:none"></label>
+ ${ui.ewhMsg?`<div class="${ui.ewhMsg.f?'warn':'info'}">${esc(ui.ewhMsg.t)}</div>`:''}${info}`;
+}
+async function kvGet(k){const d=await db();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>rej(q.error)})}
+async function kvPut(k,v){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function kvDel(k){const d=await db();return new Promise(res=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').delete(k);tx.oncomplete=()=>res();tx.onerror=()=>res()})}
+async function inflate(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'));return new Uint8Array(await new Response(st).arrayBuffer())}
+/* eingebettete ewh.json aus der _App.pdf lesen (vom Generator mit PyMuPDF eingebettet: Stream /Type/EmbeddedFile, FlateDecode) */
+async function ewhAusPdf(buf){const u=new Uint8Array(buf),t=new TextDecoder('latin1').decode(u);let i=-1;
+ while((i=t.indexOf('/EmbeddedFile',i+1))>=0){if(t.startsWith('/EmbeddedFiles',i))continue;
+  const st=t.indexOf('stream',i);if(st<0)break;const von=Math.max(0,t.lastIndexOf(' obj',i)),dict=t.slice(von,st);
+  let a=st+6;if(t[a]==='\r')a++;if(t[a]==='\n')a++;
+  const lm=dict.match(/\/Length\s+(\d+)(\s+\d+\s+R)?/),e=lm&&!lm[2]?a+ +lm[1]:t.indexOf('endstream',a);
+  try{const roh=u.subarray(a,e),daten=/\/FlateDecode/.test(dict)?await inflate(roh):roh;const d=JSON.parse(new TextDecoder().decode(daten));if(d&&d.format==='ewh-1')return d}catch(_){}}
+ throw new Error('In dieser PDF stecken keine EWH-Daten. Bitte den EWH am Mac mit Claude („EWH für die App vorbereiten“) erzeugen.')}
+function ewhPruef(d){const fe=[];if(!String(d.titel||'').trim())fe.push('„titel“ fehlt.');if(!String(d.kurz||'').trim())fe.push('„kurz“ fehlt.');
+ if(!Array.isArray(d.tasks)||!d.tasks.length)fe.push('Keine Aufgaben.');else d.tasks.forEach(t=>{if(!Array.isArray(t.lines)||!t.lines.length)fe.push(`Aufgabe ${t.id}: keine Zeilen.`)});
+ if(!Array.isArray(d.key)||!d.key.length)fe.push('Kein Notenschlüssel.');return fe}
+/* gleiche id wie auf dem Mac (ewh_pdf.aufnehmen): kurz als Kürzel + SHA-256 der PDF */
+async function ewhId(d,buf){const k=String(d.kurz||'ewh').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,16)||'ewh';
+ const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(x=>x.toString(16).padStart(2,'0')).join('');return k+'-'+h.slice(0,10)}
+/* EWH-PDF der laufenden Korrektur als base64 bereithalten (Formular muss sofort beim Antippen raus) */
+let EWHPDF={id:null,b64:null};
+async function ewhPdfLaden(id){EWHPDF={id,b64:null};try{const b=await kvGet('ewhpdf:'+id);if(!b||EWHPDF.id!==id)return;
+ const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(new Blob([b]))});if(EWHPDF.id===id)EWHPDF.b64=b64}catch(e){}}
+async function ladeVorlagen(){
+ if(SCHULE){try{ui.vorlagen=(await kvGet('ewhs'))||[];if(!ui.ewhSel&&ui.vorlagen.length)await ewhWahl(ui.vorlagen[0].id,true)}catch(e){ui.vorlagen={fehler:'EWHs ließen sich nicht lesen: '+e.message}}
+  if(!S&&VIEW!=='nb')render();return}
+ try{if(!AMMAC)throw new Error('App nicht vom Mac geöffnet');const r=await fetch('/vorlagen',{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+  ui.vorlagen=(await r.json()).liste||[];if(!ui.ewhSel&&ui.vorlagen.length)await ewhWahl(ui.vorlagen[0].id,true)}
+ catch(e){ui.vorlagen={fehler:`Der Mac ist nicht erreichbar – ohne ihn lassen sich keine EWHs laden. (${e.message})`}}
+ if(!S&&VIEW!=='nb')render();
+}
+async function ewhWahl(id,still){
+ if(SCHULE){try{const j=await kvGet('ewh:'+id);if(!j)throw new Error('nicht mehr auf dem iPad');ui.ewhSel=j;if(!still)ui.ewhMsg=null}catch(e){ui.ewhMsg={f:1,t:'EWH ließ sich nicht laden: '+e.message}}
+  if(!still)render();return}
+ try{const r=await fetch('/vorlage/'+encodeURIComponent(id),{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.fehler||r.status);ui.ewhSel=j;if(!still)ui.ewhMsg=null}
+ catch(e){ui.ewhMsg={f:1,t:'EWH ließ sich nicht laden: '+e.message}}
+ if(!still)render();
+}
+async function ewhHochladen(f){
+ ui.ewhMsg={t:`„${f.name}“ wird gelesen …`};render();
+ if(SCHULE){try{const buf=await f.arrayBuffer(),d=await ewhAusPdf(buf),fe=ewhPruef(d);if(fe.length)throw new Error('EWH-Daten fehlerhaft: '+fe.join(' · '));
+   const id=await ewhId(d,buf),def=Object.assign({},d);delete def.pdf;def.id=id;
+   await kvPut('ewh:'+id,def);await kvPut('ewhpdf:'+id,buf);
+   const L=((await kvGet('ewhs'))||[]).filter(x=>x.id!==id);L.unshift({id,titel:d.titel,kurz:d.kurz,untertitel:d.untertitel||'',stufe:d.stufe||'',zeit:new Date().toLocaleDateString('de-DE')});await kvPut('ewhs',L);
+   ui.vorlagen=L;ui.ewhSel=def;ui.ewhMsg={t:`✓ ${d.titel} geladen und auf diesem iPad gespeichert.`}}
+  catch(e){ui.ewhMsg={f:1,t:e.message}}
+  render();return}
+ try{const r=await fetch('/ewh-laden',{method:'POST',headers:{'Content-Type':'application/pdf'},body:f});const j=await r.json();if(!r.ok)throw new Error(j.fehler||r.status);
+  ui.ewhSel=j.ewh;ui.ewhMsg={t:`✓ ${j.ewh.titel} geladen.${(j.hinweise||[]).length?' Hinweise: '+j.hinweise.join(' · '):''}`};
+  const r2=await fetch('/vorlagen',{cache:'no-store'});if(r2.ok)ui.vorlagen=(await r2.json()).liste||[]}
+ catch(e){ui.ewhMsg={f:1,t:e.message}}
+ render();
+}
+function nameView(s){
+ const K=S.klasse&&nbK(S.klasse);
+ if(K){const used=new Set(S.st.filter((x,i)=>i!==S.si&&x.kid).map(x=>x.kid)),frei=aktiv(K).filter(k=>!used.has(k.id)),kr=S.krank||[];
+  const btn=k=>`<button class="b nmk" data-a="named" data-k="${k.id}">${esc(kn(k))}</button>`;
+  return `<div class="center"><div class="panel" style="width:min(900px,100%)">
+  <span class="k">Arbeit ${S.si+1} von ${S.st.length} · nächste im Stapel · ${esc(K.name)}</span><h1>Wessen Arbeit ist das?</h1>
+  <div class="nmgrid">${frei.filter(k=>!kr.includes(k.id)).map(btn).join('')||'<span style="color:var(--mut)">Alle Namen sind vergeben.</span>'}</div>
+  ${frei.some(k=>kr.includes(k.id))?`<span class="k">Als krank vermerkt (schreibt nach)</span><div class="nmgrid">${frei.filter(k=>kr.includes(k.id)).map(btn).join('')}</div>`:''}
+  ${S.st.length>1?`<button class="b" data-a="dlg" data-x="del" style="align-self:flex-start;height:40px;font-size:15px;color:var(--bad)">Diese Arbeit entfernen (eine zu viel angelegt)</button>`:''}</div></div>`}
+ return `<div class="center"><div class="panel">
+ <span class="k">Arbeit ${S.si+1} von ${S.st.length} · nächste im Stapel</span>
+ <label style="display:flex;flex-direction:column;gap:10px;font-size:24px;font-weight:700">Name<input class="txt" id="nm" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Vorname Nachname" value="${esc(s.name)}"></label>
+ <button class="b pri big" data-a="named">Los geht's →</button>
+ <span style="font-size:14px;color:var(--mut)">Namen bitte tippen, nicht diktieren.</span>${S.st.length>1?`<button class="b" data-a="dlg" data-x="del" style="align-self:flex-start;height:40px;font-size:15px;color:var(--bad)">Diese Arbeit entfernen (eine zu viel angelegt)</button>`:''}</div></div>`;
+}
+function doneView(s){
+ const miss=LINES.filter(l=>s.v[l.id]==null),t=total(s);
+ return `<div class="center"><div class="panel">
+ <span class="k">Arbeit ${S.si+1} von ${S.st.length} · Abschluss</span>
+ <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><h1 class="grow">${esc(s.name)}</h1><span style="font-size:28px;font-weight:800" class="${miss.length?'v-none':cls(t,MAX)}">${fmt(t)} / ${MAX} P. · ${miss.length?'…':'Note '+grade(t)}</span></div>
+ <div class="chips">${EWH.tasks.map((tk,i)=>`<button class="chip" data-a="tab" data-i="${i}"><span class="dot" style="width:12px;height:12px;border-radius:50%;background:${tk.c}"></span><b>A${tk.id}</b><span class="${tk.lines.every(l=>s.v[l.id]!=null)?cls(tsum(s,tk),TMAX(tk)):'v-none'}" style="font-weight:700">${fmt(tsum(s,tk))}/${TMAX(tk)}</span></button>`).join('')}</div>
+ ${miss.length?`<div class="warn">Noch offen: ${miss.map(l=>`<b>${l.id}</b>`).join(', ')} – antippen der Aufgabe oben führt dorthin.</div>`:''}
+ <div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><label for="com" style="font-size:16px;font-weight:600">Kommentar (optional, Diktat über die Tastatur – ohne Namen)</label><button type="button" class="b" data-a="comUndo" style="margin-left:auto;white-space:nowrap"${(ui.ch[S.si]||[]).length?'':' disabled'}>↶ Rückgängig</button><button type="button" class="b" data-a="comClr" style="color:var(--bad);white-space:nowrap">✕ Kommentar löschen</button></div><textarea id="com" placeholder="z. B. Super E-Mail! Achte auf die Plural-Endungen.">${esc(s.com)}</textarea></div>
+ ${merkView(s)}
+ ${tippView(s)}
+ </div></div>`;
+}
+const LOB=["Das hast du gut gemacht!","Du hast dich verbessert!","Schon richtig gut geklappt: …!","Deine E-Mail ist schön ausführlich.","Du hast sehr sorgfältig gearbeitet.","Deine Vokabeln sitzen schon gut.","Mach weiter so!"];
+const TIPP=["Schau dir nochmal … an.","Du solltest … wiederholen.","Achte auf die Rechtschreibung.","Setze Satzzeichen am Ende.","Lerne weiter fleißig Vokabeln.","Lies die Aufgabenstellung genau.","Achte auf Groß- und Kleinschreibung.","Kontrolliere deine Arbeit am Ende noch einmal.","Schreib mehr und ausführlicher."];
+/* Themen der Arbeit, nach Aufgaben (für Sätze mit „…“). KA-2-Themen nur beim KA-2-EWH; neue EWHs können „themen“ mitbringen. */
+const THEMEN_KA2=[];
+const THEMEN_ALLG=[
+ ['Allgemein',['die Satzzeichen','die Groß- und Kleinschreibung','die Wortstellung im Satz (Subjekt – Verb – Rest)','das genaue Abschreiben von Wörtern','das Lesen der Aufgabenstellung']]];
+const WORT={1:'sehr gut',2:'gut',3:'befriedigend',4:'ausreichend',5:'mangelhaft',6:'ungenügend'};
+const notenwort=n=>WORT[n[0]]+(n.endsWith('+')?' plus':n.endsWith('−')?' minus':'')+` (${n.replace('−','–')})`;
+const STICKER={"krone":{"text":"Top of the class!","de":"Krone","formen":[["p",7,31,4,13,13,22,20,9,27,22,36,13,33,31],["l",6.3,27,33.7,27],["c",4,11,1.6],["c",20,7,1.6],["c",36,11,1.6]]},"eule":{"text":"Owl-standing!","de":"Eule","formen":[["e",20,24,12,14],["l",10,14,9,5,15,11],["l",25,11,31,5,30,14],["c",15,19,4.5],["c",25,19,4.5],["c",15,19,1.2],["c",25,19,1.2],["p",18.5,23.5,21.5,23.5,20,27],["l",14,31,16.5,33.5,19,31],["l",21,31,23.5,33.5,26,31]]},"stern":{"text":"Super star!","de":"Stern","formen":[["p",20.0,7.0,23.82,16.74,34.27,17.36,26.18,24.01,28.82,34.14,20.0,28.5,11.18,34.14,13.82,24.01,5.73,17.36,16.18,16.74],["c",17,22,0.9],["c",23,22,0.9],["a",20,24,3,2,20,160],["l",4,8,7,8],["l",5.5,6.5,5.5,9.5],["l",33,31,36,31],["l",34.5,29.5,34.5,32.5]]},"ei":{"text":"Egg-cellent!","de":"Ei","formen":[["e",20,23,11,14],["l",11.5,16,14.5,18.5,17.5,14.5,20.5,18.5,23.5,14.5,26.5,18.5,28.5,16],["c",16,24,1],["c",24,24,1],["a",20,27,4,3,20,160]]},"katze":{"text":"Purr-fect!","de":"Katze","formen":[["e",20,24,13,11],["l",9,18,10,5,17,13],["l",23,13,30,5,31,18],["l",13,22,15,20,17,22],["l",23,22,25,20,27,22],["p",18.8,25,21.2,25,20,26.6],["l",20,26.6,18,28.6],["l",20,26.6,22,28.6],["l",2,24,11,25.5],["l",2,29,11,27.5],["l",38,24,29,25.5],["l",38,29,29,27.5]]},"tee":{"text":"Tea-rrific!","de":"Teetasse","formen":[["l",6,16,7.5,28,10.5,32,25.5,32,28.5,28,30,16,6,16],["a",30.5,22,4.5,4.5,-80,80],["l",2,33.5,5,36,31,36,34,33.5],["l",13,13,11,10,13,7,11,4],["l",19,13,17,10,19,7,17,4],["l",25,13,23,10,25,7,23,4],["l",18,25.5,15.5,22,16.5,20,18,20.5,19.5,20,20.5,22,18,25.5]]},"wal":{"text":"Whale done!","de":"Wal","formen":[["a",18,25,13,9,180,360],["a",18,25,13,5,0,180],["l",31,25,36,19,35.5,25,39,29,31,26.5],["c",10,23,1],["a",9,26,3,1.8,20,150],["l",17,16,17,10],["l",17,11,14,7.5],["l",17,11,20,7.5]]},"fisch":{"text":"Fin-tastic!","de":"Fisch","formen":[["e",17,22,11,7.5],["p",27.5,22,36,15,36,29],["c",11,20,1.3],["a",17,22,4,7.5,-70,70],["c",6,10,1.6],["c",10,6,1.1],["c",4,4.5,0.8]]},"pfote":{"text":"Paws-itively great!","de":"Pfote","formen":[["e",20,27,8,6.5],["e",9.5,17,3,4],["e",16.5,11.5,3,4],["e",23.5,11.5,3,4],["e",30.5,17,3,4]]},"biene":{"text":"Bee proud!","de":"Biene","formen":[["e",21,25,11,7.5],["l",17,18,17,32],["l",23,17.6,23,32.4],["c",7,25,4.5],["c",5.6,24,0.7],["a",7,25,2.6,2.4,20,150],["e",18,13.5,4,6],["e",25,13.5,4,6],["l",32,25,36,25],["l",5,21,3,15],["c",3,14.2,0.8],["l",8.5,20.6,9.5,15],["c",9.6,14.2,0.8]]},"schildkroete":{"text":"Turtle-y good!","de":"Schildkröte","formen":[["a",19,25,11,10,180,360],["l",7,25,31,25],["l",13.5,25,15.5,19,22.5,19,24.5,25],["l",15.5,19,19,15.5,22.5,19],["c",34,21.5,3.3],["c",35,20.8,0.6],["l",11,25,10,30],["l",27,25,28,30],["l",8,25,5,27]]},"apfel":{"text":"Apple-solutely good!","de":"Apfel","formen":[["a",20,25,12,11,-60,240],["a",20,16,4,2,200,340],["l",20,14,21,8],["l",21,10,26,6,30,8,25.5,11.5,21,10],["a",15,22,3,5,190,260]]},"bus":{"text":"Keep going!","de":"Doppeldecker","formen":[["r",3,7,37,31,2.5],["r",6,10,13,16,0.8],["r",15,10,22,16,0.8],["r",24,10,31,16,0.8],["l",3,18.5,37,18.5],["r",6,21,13,26,0.8],["r",15,21,22,26,0.8],["r",31,21,35,31,0.6],["c",10,32,3.5],["c",28,32,3.5],["c",10,32,1],["c",28,32,1]]},"berg":{"text":"Never give up!","de":"Berg mit Fahne","formen":[["p",2,35,14,15,19,22,25,10,38,35],["l",21.8,16,23.6,18,25,16,26.6,18,28.2,15.8],["l",25,10,25,2],["p",25,2,32,4.5,25,7],["l",6,35,9,31],["l",10,29,12,26],["l",13,24,14.5,21]]},"rakete":{"text":"You can do it!","de":"Rakete","formen":[["p",20,3,24,7,25.5,12,25.5,26,14.5,26,14.5,12,16,7],["c",20,14,3],["l",14.5,19,9.5,26,9.5,29,14.5,26],["l",25.5,19,30.5,26,30.5,29,25.5,26],["l",17,27,18.2,32,20,29.5,21.8,35,23,27],["l",5,10,7,10],["l",6,9,6,11],["l",33,5,35,5],["l",34,4,34,6],["l",32,16,34,16],["l",33,15,33,17]]},"pflanze":{"text":"Let's grow together!","de":"Pflänzchen","formen":[["p",13,27,27,27,25,37,15,37],["l",12,27,28,27],["l",20,27,20,13],["l",20,20,17,16.5,12,15,13.5,19,20,20],["l",20,15,23,10.5,29,9.5,27.5,14,20,15],["l",8,8,10,8],["l",9,7,9,9],["l",31,20,33,20],["l",32,19,32,21]]},"fee":{"text":"Believe in your magic!","de":"Fee","formen":[["c",18,10,3.5],["p",18,14,11.5,31,24.5,31],["e",11,17,5.5,3.2],["e",25,17,5.5,3.2],["l",16,31,15.5,36],["l",20,31,20.5,36],["l",20.5,19,27.5,12],["p",31.0,4.3,32.06,7.04,34.99,7.2,32.71,9.06,33.47,11.9,31.0,10.3,28.53,11.9,29.29,9.06,27.01,7.2,29.94,7.04],["l",6,6,8,6],["l",7,5,7,7],["l",34,22,36,22],["l",35,21,35,23]]}};
+function formLinien(formen){return formen.map(f=>{const [a,...w]=f;
+ if(a==='l'||a==='p'){const p=[];for(let i=0;i<w.length;i+=2)p.push([w[i],w[i+1]]);if(a==='p')p.push(p[0]);return p}
+ if(a==='r'){const [x0,y0,x1,y1,r]=w;return [[x0+r,y0],[x1-r,y0],[x1,y0+r],[x1,y1-r],[x1-r,y1],[x0+r,y1],[x0,y1-r],[x0,y0+r],[x0+r,y0]]}
+ const [cx,cy]=w,rx=w[2],ry=a==='c'?w[2]:w[3],a0=a==='a'?w[4]:0,a1=a==='a'?w[5]:360,p=[];
+ for(let i=0;i<=40;i++){const t=(a0+(a1-a0)*i/40)*Math.PI/180;p.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)])}return p})}
+function stickerHtml(k,txt){const st=STICKER[k];if(!st)return '';
+ return `<span class="stk"><svg viewBox="0 0 40 40"><g fill="none" stroke="#B3261E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${formLinien(st.formen).map(p=>`<polyline points="${p.map(q=>q.map(v=>+v.toFixed(2)).join(',')).join(' ')}"/>`).join('')}</g></svg><span>${esc(txt||st.text)}</span></span>`}
+/* Sticker nach Noten: [Beschriftung, Farbe, Hintergrund, Noten, Sticker] – Farben nur in der App, im PDF bleibt alles rot */
+const STK_GRP=[['Note 1','#2E7D32','#E6F2E6','1',['krone','stern','ei']],['Note 2','#C25E00','#FDEBD9','2',['katze','tee','wal']],['Note 3','#8A6D00','#FBF3C9','3',['pfote','biene','apfel']],['Note 4–5','#B3261E','#FBE3E1','45',['bus','berg','fee']],['Note 6','#2B4C7E','#E8EEF7','6',['pflanze']]];
+let UNTERSCHRIFT=null;
+function unterschriftSvg(){
+ const u=UNTERSCHRIFT;if(!u)return '<span class="w">Unterschrift</span>';
+ const P=u.s.flat(),x0=Math.min(...P.map(q=>q[0])),x1=Math.max(...P.map(q=>q[0])),y0=Math.min(...P.map(q=>q[1])),y1=Math.max(...P.map(q=>q[1]));
+ return `<svg viewBox="${x0-.03} ${y0-.03} ${x1-x0+.06} ${y1-y0+.06}"><g fill="none" stroke="#B3261E" stroke-width=".018" stroke-linecap="round" stroke-linejoin="round">${u.s.map(st=>`<polyline points="${st.map(q=>q.join(',')).join(' ')}"/>`).join('')}</g></svg>`;
+}
+function merkView(s){
+ const d=new Date(),dat=`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getFullYear()).slice(2)}`;
+ if(!isDone(s)){const off=LINES.length-filled(s);return `<div class="merk"><b>Auf die echte Arbeit schreiben</b><span>${s.name.trim()?`Noch ${off} Zeile${off===1?'':'n'} offen – dann erscheinen hier Note, Datum und Unterschrift.`:'Noch kein Name eingetragen.'}</span><button class="b" disabled style="margin-left:auto;opacity:.5">EWH ansehen (erst wenn fertig)</button></div>`}
+ const t=total(s);
+ return `<div class="merk"><b>Auf die echte Arbeit schreiben</b>
+ <span>Note <span class="w">${notenwort(grade(t))}</span> <span style="color:var(--mut)">(${fmt(t)}/${MAX} P.)</span></span>
+ <span>Datum <span class="w">${dat}</span></span>
+ <span style="display:flex;align-items:center;gap:8px">Unterschrift ${unterschriftSvg()}</span>
+ ${STICKER[s.stp]?`<span style="display:flex;align-items:center;gap:8px">Sticker ${stickerHtml(s.stp)}</span>`:''}
+ <button class="b pri" data-a="vorschau" style="margin-left:auto">EWH ansehen</button></div>`;
+}
+function tippView(s){
+ const b=t=>`<button data-a="${t.includes('…')?'pick':'tipp'}" data-t="${esc(t)}">${esc(t.includes('…')?t.replace('…','…\u2009▾'):t)}</button>`;
+ return `<div class="tz lob"><span>Lob</span>${LOB.map(b).join('')}</div>
+ <div class="tz tip"><span>Tipps</span>${TIPP.map(b).join('')}</div>
+ <div class="tz st"><span>Sticker (unten rechts auf dem EWH, nochmal tippen = weg)</span>${STK_GRP.map(([lab,gc,gb,nn,ks])=>`<div class="sg${isDone(s)&&nn.includes(grade(total(s))[0])?' akt':''}" style="--gc:${gc};--gb:${gb}"><b>${lab}</b>${ks.map(k=>`<button data-a="stp" data-x="${k}" class="${s.stp===k?'on':''}" aria-label="${esc(STICKER[k].de)}">${stickerHtml(k)}</button>`).join('')}</div>`).join('')}</div>`;
+}
+function mainView(){
+ const s=stu(),t=EWH.tasks[S.ti],ph=!s.name.trim()?'name':S.ti>=EWH.tasks.length?'done':'task';
+ const last=S.si===S.st.length-1,lastT=S.ti>=EWH.tasks.length-1;
+ let center,next='',back='';
+ if(ph==='name')center=nameView(s);
+ else if(ph==='done'){center=doneView(s);next=`<button class="b pri big" data-a="nextStu">${last?'Zur Übersicht':'Nächster Schüler'} →</button>`;back=`<button class="b big" data-a="prev">← Zurück</button>`}
+ else{
+  const tabs=`<div class="tabs" role="tablist">${EWH.tasks.map((tk,i)=>`<button role="tab" class="${i===S.ti?'on':''}" style="--c:${tk.c}" data-a="tab" data-i="${i}"><span class="dot"></span><b>A${tk.id}</b><span class="${tk.lines.every(l=>s.v[l.id]!=null)?cls(tsum(s,tk),TMAX(tk)):'v-none'}" style="font-weight:700">${tk.lines.every(l=>s.v[l.id]!=null)?fmt(tsum(s,tk)):'–'}/${TMAX(tk)}</span></button>`).join('')}<button role="tab" data-a="tab" data-i="${EWH.tasks.length}">Abschluss</button></div>`;
+  center=`<div style="display:flex;align-items:center;gap:12px"><strong style="font-size:22px">${esc(s.name)}</strong><span style="color:var(--mut);font-size:15px">Arbeit ${S.si+1} von ${S.st.length}</span><button class="b" data-a="rename" style="height:36px;font-size:14px">Name ändern</button></div>${tabs}<div class="scroll">${taskView(s,t)}</div>`;
+  if(S.mode==='S'){next=`<button class="b pri big" data-a="next">Weiter →</button>`;back=S.ti>0?`<button class="b big" data-a="prev">← Zurück</button>`:''}
+  else{next=`<button class="b pri big" data-a="nextStu">${last?(lastT?'Zum Abschluss':'Weiter mit A'+EWH.tasks[S.ti+1].id):'Nächster Schüler'} →</button>`;back=S.si>0?`<button class="b big" data-a="prevStu">← Voriger</button>`:''}
+ }
+ const tt=total(s),miss=LINES.length-filled(s);
+ const foot=ph==='name'?'':`<div class="foot">${back}<button class="b big" data-a="undo" ${undo.length?'':'disabled'} aria-label="Rückgängig" style="padding:0 18px">↶</button><span class="grow"></span><span class="open">${miss?miss+' Zeilen offen':''}</span><div class="sum">Summe <b class="${miss?'v-none':cls(tt,MAX)}">${fmt(tt)}</b> / ${MAX} · Note <b class="${miss?'v-none':cls(tt,MAX)}">${miss?'…':grade(tt)}</b></div>${next}</div>`;
+ return `<div class="app"><header class="fach" style="--fc:${FC.en}">
+ <button class="b" data-a="home" aria-label="Zum Notenbuch" style="padding:0 12px">⌂ Notenbuch</button>
+ <div class="t"><b>${esc(EWH.titel)}${S.klasse&&nbK(S.klasse)?' · '+esc(nbK(S.klasse).name):''}</b><span class="lock">🔒︎ iPad + Kopie auf dem Mac · <span id="saved">${saveOk?'gespeichert':'⚠ nicht gespeichert'}</span></span></div><span class="grow"></span>
+ <div class="seg" role="group" aria-label="Korrekturweg"><button class="${S.mode==='S'?'on':''}" data-a="mode" data-x="S">Schüler für Schüler</button><button class="${S.mode==='A'?'on':''}" data-a="mode" data-x="A">Aufgabe für Aufgabe</button></div>
+ <button class="b" data-a="sol">${S.sol?'Lösung aus':'Lösung an'}</button>
+ <button class="b pri" data-a="ov" data-x="list">Übersicht</button>
+ <button class="b" data-a="menu" aria-label="Mehr">⋯</button>
+ </header><div class="body">
+ <div class="rail"><button class="b" style="width:44px;padding:0" data-a="side" aria-label="Liste ${S.side?'zuklappen':'aufklappen'}">${S.side?'‹':'☰'}</button>${thermo()}</div>
+ ${S.side?sideList():''}
+ <main>${center}${foot}</main>
+ ${S.sol&&ph!=='name'?`<aside aria-label="Musterlösung">${solView(ph==='task'?t:null)}</aside>`:''}
+ </div></div>`;
+}
+function spiegelHtml(done){
+ const cnt=Object.fromEntries(EWH.key.map(k=>[k[0],0]));done.forEach(s=>cnt[grade(total(s))]++);
+ const avg=done.length?done.reduce((a,s)=>a+gnum(grade(total(s))),0)/done.length:null;
+ const u4=done.filter(s=>gnum(grade(total(s)))>=4.3).length;
+ return `<h2 style="margin:0 0 10px;font-size:18px">Notenspiegel</h2>
+ <table><tr><th class="nm">Note</th>${EWH.key.map(k=>`<th style="text-align:center">${k[0]}</th>`).join('')}</tr><tr><td class="nm">Anzahl</td>${EWH.key.map(k=>`<td style="text-align:center">${cnt[k[0]]||''}</td>`).join('')}</tr></table>
+ <p style="font-size:18px;line-height:1.8;margin:8px 0 0">Durchschnitt: <b>${avg==null?'–':avg.toFixed(2).replace('.',',')}</b> &nbsp;·&nbsp; Unter 4 (ab 4−): <b>${u4}</b> &nbsp;·&nbsp; Mitgeschrieben: <b>${S.st.length}</b>${done.length<S.st.length?` <span style="color:var(--bad)">(${S.st.length-done.length} noch nicht fertig, nicht mitgezählt)</span>`:''}</p>
+ <p class="noprint" style="color:var(--mut);font-size:14px;margin:0 0 22px">Durchschnitt mit Tendenzen (2+ = 1,7 · 2− = 2,3).</p>`;
+}
+function overlay(){
+ if(ui.ov==='ewh'){const v=ui.ewh||{};return `<div class="overlay"><div class="bar"><h1>EWH · ${esc(stu().name)}</h1><button class="b pri" data-a="ov" data-x="">Schließen</button></div>
+ ${v.fehler?`<div class="warn">${esc(v.fehler)}</div>`:v.bilder?v.bilder.map(b=>`<img class="ewhimg" src="${b}" alt="EWH">`).join(''):'<p style="font-size:18px">EWH wird auf dem Mac erstellt …</p>'}</div>`}
+ const done=S.st.filter(isDone);
+ const cols=EWH.tasks.flatMap(t=>[...t.lines.map(l=>({l})),{t}]);
+ const rows=S.st.map((s,i)=>({s,i})).filter(({s})=>s.name.trim()||filled(s));
+ return `<div class="overlay"><div class="bar"><h1>Übersicht zum Abschreiben</h1><span id="macInfo" style="font-size:15px;color:var(--mut)">${esc(ui.mac||'')}</span><button class="b pri" data-a="mac">Auf dem Mac speichern (EWH-PDFs)</button><button class="b" data-a="print">Drucken</button><button class="b" data-a="dlg" data-x="fertig">Korrektur abschließen …</button><button class="b pri" data-a="ov" data-x="">Schließen</button></div>
+ <h2 style="margin:0 0 14px;font-size:16px">${esc(EWH.titel)} · ${done.length} von ${S.st.length} fertig</h2>
+ ${spiegelHtml(done)}
+ <h2 style="margin:0 0 10px;font-size:18px">Punkte zum Abschreiben</h2>
+ <div style="overflow:auto"><table><tr><th class="nm">Name</th>${cols.map(c=>c.l?`<th>${c.l.id}<br><small>${fmt(c.l.max)}</small></th>`:`<th style="background:${c.t.c};color:#fff">A${c.t.id}<br><small>${TMAX(c.t)}</small></th>`).join('')}<th>Σ<br><small>${MAX}</small></th><th class="g">Note</th></tr>
+ ${rows.map(({s,i})=>`<tr><td class="nm">${i+1}. ${esc(s.name)}${isDone(s)?'':' <span style="color:var(--bad)">(offen)</span>'}</td>${cols.map(c=>c.l?`<td>${fmt(s.v[c.l.id])}</td>`:`<td><b>${fmt(tsum(s,c.t))}</b></td>`).join('')}<td><b>${fmt(total(s))}</b></td><td class="g">${isDone(s)?grade(total(s)):''}</td></tr>`).join('')}</table></div>
+ ${rows.some(r=>r.s.com.trim())?`<h2 style="font-size:18px;margin:18px 0 6px">Kommentare</h2>${rows.filter(r=>r.s.com.trim()).map(({s,i})=>`<p style="margin:0 0 8px"><b>${i+1}. ${esc(s.name)}:</b> ${esc(s.com)}</p>`).join('')}`:''}</div>`;
+}
+function dialog(){
+ if(ui.dlg==='pick'&&ui.pick)return `<div class="dlg" data-a="dlgx"><div class="panel wide pick" data-stop="1"><h1>${esc(ui.pick.replace('…','___'))}</h1>
+ <span style="font-size:15px;color:var(--mut)">Was kam in der Arbeit vor? Mehrere antippen, dann „Übernehmen“.</span>
+ ${[...(Array.isArray(EWH.themen)?EWH.themen:EWH.id==='ka2-a-new-school'?THEMEN_KA2:[]),...THEMEN_ALLG].map(([g,ts])=>`<h3>${esc(g)}</h3><div class="tz">${ts.map(t=>`<button data-a="thema" data-t="${esc(t)}" class="${ui.sel.includes(t)?'on':''}">${ui.sel.includes(t)?'✓ ':''}${esc(t)}</button>`).join('')}</div>`).join('')}
+ <div style="display:flex;gap:10px;position:sticky;bottom:-28px;background:#fff;padding:12px 0 0;margin-bottom:-12px;box-shadow:0 -10px 10px -8px rgba(0,0,0,.12)"><button class="b big grow" data-a="dlgx">Abbrechen</button><button class="b pri big grow" data-a="themaOk"${ui.sel.length?'':' disabled'}>Übernehmen${ui.sel.length?` (${ui.sel.length})`:''}</button></div></div></div>`;
+ if(ui.dlg==='menu')return `<div class="dlg" data-a="dlgx"><div class="panel" data-stop="1"><h1>Mehr</h1>
+ <button class="b big" data-a="addStu">Eine Arbeit hinzufügen</button>
+ <button class="b big" data-a="dlg" data-x="del" style="color:var(--bad)"${S&&S.st.length>1?'':' disabled'}>Diese Arbeit entfernen (Nr. ${S?S.si+1:''}${S&&stu().name.trim()?' · '+esc(stu().name):''})</button>
+ <button class="b big" data-a="dlg" data-x="fertig">Korrektur abschließen …</button><button class="b big" data-a="dlg" data-x="wipe" style="color:var(--bad)">Korrektur löschen …</button>
+ <button class="b pri big" data-a="dlgx">Schließen</button></div></div>`;
+ if(ui.dlg==='del'&&S){const x=stu(),f=filled(x);return `<div class="dlg"><div class="panel"><h1>Arbeit ${S.si+1} entfernen?</h1><p style="margin:0">${x.name.trim()?`<b>${esc(x.name)}</b>`:'Diese Arbeit (ohne Namen)'} wird aus der Liste gelöscht${f?` – mit ${f} eingetragenen Zeilen`:''}. Danach sind es ${S.st.length-1} Arbeiten.</p>
+ <div style="display:flex;gap:10px"><button class="b big grow" data-a="dlgx">Abbrechen</button><button class="b big grow" style="background:var(--bad);color:#fff;border-color:var(--bad)" data-a="delYes">Entfernen</button></div></div></div>`}
+ if(ui.dlg==='fertig'&&S){const K=nbK(S.klasse),N=S.st.length,f=S.st.filter(isDone).length,kr=(S.krank||[]).length,a=K&&K.ka.find(x=>x.id===S.id);
+  const zeile=(ok,t)=>`<div class="ck"><i style="color:${ok?'var(--ok)':'#B26A00'}">${ok?'✓':'!'}</i><span>${t}</span></div>`;
+  if(!K)return `<div class="dlg" data-a="dlgx"><div class="panel" data-stop="1"><h1>Korrektur abschließen</h1>
+  <div class="warn">Diese Arbeit gehört noch zu <b>keiner Klasse</b>. Lege zuerst die Klassenliste an oder ordne sie einer Klasse zu – sonst gehen die Noten verloren.</div>
+  <button class="b pri big" data-a="nbDlg" data-x="link">Klassenliste anlegen oder zuordnen …</button>
+  <div style="display:flex;gap:10px"><button class="b big grow" data-a="dlgx">Abbrechen</button><button class="b big grow" style="color:var(--bad)" data-a="dlg" data-x="wipe">Ohne Notenbuch löschen …</button></div></div></div>`;
+  return `<div class="dlg" data-a="dlgx"><div class="panel" data-stop="1"><h1>Korrektur abschließen</h1>
+  ${zeile(f===N,f===N?`Alle ${N} Arbeiten sind fertig.`:`${f} von ${N} Arbeiten fertig – <b>${N-f} noch offen</b>, deren Noten fehlen im Notenbuch.`)}
+  ${zeile(true,`Die Noten stehen im Notenbuch <b>${esc(K.name)}</b>${a?` (Spalte „${esc(a.titel)}“)`:''} und bleiben dort.`)}
+  ${SCHULE?'':zeile(!!S.macPdf,S.macPdf?`EWH-PDFs auf dem Mac gespeichert (${wann(S.macPdf)}).`:`EWH-PDFs sind noch <b>nicht</b> auf dem Mac gespeichert.<br><button class="b" data-a="mac" style="margin-top:8px">Jetzt auf dem Mac speichern</button><br><span id="macInfo" style="font-size:14px;color:var(--mut)">${esc(ui.mac||'')}</span>`)}
+  ${SCHULE?schulZeilen(zeile):(()=>{const fr=macFrisch();return zeile(fr,fr?`Notenbuch auf dem Mac gesichert (${wann(MACST.t)}).`:
+   KEY&&(macDirty||macLauf)&&!MACST.fehler?`Notenbuch wird gerade auf dem Mac gesichert …`:
+   `Notenbuch ist heute noch <b>nicht</b> auf dem Mac gesichert. Ohne frische Sicherung lässt sich nicht abschließen.<br><span style="font-size:15px;color:var(--mut)">iPad ins Heim-WLAN, Mac an${KEY?'':', Code eingeben'}.</span><br><button class="b" data-a="${KEY?'nbJetzt':'nbPwFertig'}" style="margin-top:8px">${KEY?'Jetzt sichern':'Code eingeben'}</button>`)})()}
+  ${kr?zeile(false,`${kr} ${kr===1?'hat':'haben'} gefehlt. Wer nachschreibt: lieber erst danach abschließen – oder die Note später in der Klassentabelle (Spalte antippen) eintragen.`):''}
+  <p style="margin:0;font-size:15px;color:var(--mut)">${SCHULE?'Der Mac erstellt':'Beim Abschließen holt das iPad'} die Erwartungshorizonte, die Tipp-Karten (2 pro A4-Blatt) und die Übersicht aller Kinder als PDF vom Mac – zum Ablegen in „Dateien“. Danach verschwindet die Korrektur vom iPad. Die letzte Korrektur-Kopie bleibt auf dem Mac (Ergebnisse/Sicherung).</p>
+  ${ui.ipadFehler?`<div class="warn">${esc(ui.ipadFehler)}</div>`:''}
+  <div style="display:flex;gap:10px"><button class="b big grow" data-a="dlgx">Abbrechen</button>${SCHULE?schulKnoepfe():`<button class="b pri big grow" data-a="finishGo"${macFrisch()&&!ui.ipadBusy?'':' disabled'}>${ui.ipadBusy?'PDFs werden erstellt …':'Korrektur abschließen'}</button>`}</div></div></div>`}
+ if(ui.dlg==='ipad'&&ui.ipad){const alle=ui.ipad.every(p=>p.ok);
+  return `<div class="dlg"><div class="panel"><h1>PDFs aufs iPad</h1>
+  <p style="margin:0">Die Korrektur ist abgeschlossen. Tippe nacheinander auf jeden Knopf und dann jeweils auf <b>„Laden“</b>. Die Dateien landen in „Dateien“ in deinem Download-Ordner.</p>
+  ${ui.ipad.map((p,i)=>`<a class="b ${p.ok?'':'pri '}big" style="text-align:center;text-decoration:none" href="${p.url}" download="${esc(p.name)}" data-a="ipadOk" data-x="${i}">${p.ok?'✓ ':''}${p.art==='EWH'?'Erwartungshorizonte (alle in einer Datei)':p.art==='Tipps'?'Tipp-Karten (2 pro Blatt, A5)':'Übersicht aller Kinder'} sichern</a>`).join('')}
+  <span style="font-size:14px;color:var(--mut)">${ui.ipad.map(p=>esc(p.name)).join('<br>')}</span>
+  <button class="b big" data-a="ipadZu">${alle?'Fertig':'Schließen – auf dem Mac liegen sie trotzdem'}</button></div></div>`}
+ if(ui.dlg==='wipe'&&S){const K=nbK(S.klasse),a=K&&K.ka.find(x=>x.id===S.id&&x.quelle==='korrektur'),n=a?Object.keys(a.noten).length:0;
+  return `<div class="dlg"><div class="panel"><h1>Korrektur löschen?</h1><p style="margin:0">Die angefangene Korrektur <b>${esc(EWH.titel)}</b>${K?` (${esc(K.name)})`:''} wird mit allen Namen und Punkten von diesem iPad gelöscht.${a?` Ihre Spalte „${esc(a.titel)}“${n?` mit ${n} ${n===1?'Note':'Noten'}`:''} wird aus dem Notenbuch entfernt.`:''} Das lässt sich nicht rückgängig machen.</p>
+ <div style="display:flex;gap:10px"><button class="b big grow" data-a="dlgx">Abbrechen</button><button class="b big grow" style="background:var(--bad);color:#fff;border-color:var(--bad)" data-a="wipeYes">Löschen</button></div></div></div>`}
+ return nbDialog();
+}
+function render(){
+ ewhSync();if(!S&&VIEW!=='nb'&&ui.vorlagen===undefined){ui.vorlagen=null;ladeVorlagen()}
+ const ae=document.activeElement;if(ae&&ae.id==='com'){stu().com=ae.value}
+ const pos=['.scroll','nav.list','aside','.overlay','.center'].map(s=>{const el=$(s);return el?el.scrollTop:0});
+ document.querySelectorAll('[data-sc]').forEach(el=>{ui.sc=ui.sc||{};ui.sc[el.dataset.sc]=el.scrollTop});
+ $('#root').innerHTML=VIEW==='nb'?nbView()+dialog()+toastHtml():S?mainView()+(ui.ov?overlay():'')+dialog():startView()+dialog();
+ document.querySelectorAll('[data-sc]').forEach(el=>{const v=ui.sc&&ui.sc[el.dataset.sc];if(v)el.scrollTop=v});nbAfterRender();
+ ['.scroll','nav.list','aside','.overlay','.center'].forEach((s,i)=>{const el=$(s);if(el&&pos[i])el.scrollTop=pos[i]});
+ if(!S&&VIEW!=='nb'&&$('#nAll')){const f=()=>{const a=+$('#nAll').value||0,k=+$('#nIll').value||0;$('#nInfo').textContent=a-k>0?`→ ${a-k} Arbeiten`:'';};f();$('#nAll').oninput=f;$('#nIll').oninput=f}
+  const nm=$('#nm');if(nm){nm.focus();nm.onkeydown=e=>{if(e.key==='Enter')act('named')}}
+ const com=$('#com');if(com){const wachs=()=>{com.style.height='auto';com.style.height=Math.max(110,com.scrollHeight+4)+'px'};wachs();com.oninput=()=>{wachs();const jetzt=Date.now();if(jetzt-(ui.comT||0)>1500)comPush(stu().com);ui.comT=jetzt;stu().com=com.value;const ub=$('[data-a=comUndo]');if(ub)ub.disabled=false;clearTimeout(com._t);com._t=setTimeout(save,400)}}
+}
+
+/* ---------- Auf dem Mac speichern (nur zum Mini-Server im eigenen WLAN) ---------- */
+let kopieT=null,SICHER=[];
+/* Korrektur-Kopie auf dem Mac: nur verschlüsselt (Code); unverschlüsselt stehen dort nur Id und Fortschritt */
+function kaHuelle(x){return JSON.stringify({format:'ewh-ka-1',id:String(x.id||'alt'),abgeschlossen:x.abgeschlossen||null,fertig:x.st.filter(isDone).length,gesamt:x.st.length,blob:JSON.parse(NBC.verschl(x,KEY))})}
+function macKopie(){if(!S||!AMMAC||!KEY)return;clearTimeout(kopieT);kopieT=setTimeout(()=>{if(!S||!KEY)return;if(!S.id)S.id='alt';
+ fetch('/sicherung',{method:'POST',headers:{'Content-Type':'application/json'},body:kaHuelle(S)}).catch(()=>{})},1500)}
+async function ladeSicherungen(){if(!AMMAC)return;try{const r=await fetch('/sicherung',{cache:'no-store'});if(r.ok){SICHER=(await r.json()).liste||[];if(!S&&VIEW!=='nb')render()}}catch(e){}}
+/* Beim Abschließen: EWH-Klassen-PDF + Übersicht vom Mac holen (nur im Speicher), dann zum Ablegen in „Dateien“ anbieten */
+function ipadWeg(){(ui.ipad||[]).forEach(p=>URL.revokeObjectURL(p.url));ui.ipad=null}
+async function notenPdf(K){
+ const h=ui.hj,qa=2*h-1,qb=2*h,A=aktiv(K),kas=klassenArbeiten(K)?K.ka.filter(a=>hjVon(a.d)===h).sort((a,b)=>a.d<b.d?-1:1):[];
+ const spalten=[{t:'SoMi',u:`Q${qa}`},{t:'SoMi',u:`Q${qb}`},...kas.map(a=>({t:a.titel,u:ddmm(a.d)})),{t:'Zeugnis',u:`${h}. Hj.`}];
+ const zeilen=A.map(k=>{const q=k.q||{},z=(k.z||{})[h];return [kn(k)+(isS2(K)?` (${k.bel||'S'})`:''),fmtG(q[qa]),fmtG(q[qb]),...kas.map(a=>hasArb(K,k)?fmtG(a.noten[k.id]):'–'),z!=null?zP(K,z):'–']});
+ const name=`${K.name}_Notenuebersicht_${h}Hj_${heute()}.pdf`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'_');
+ if(SCHULE){macForm('/f/noten-pdf',{titel:`${FNAME[K.fach]} ${K.name} – Notenübersicht`,unter:`${h}. Halbjahr ${NB.daten.sj} · ${A.length} ${isS2(K)?'Schüler':'Kinder'}`,spalten,zeilen,name});ui.dlg=null;render();return}
+ if(ui.npdf&&ui.npdf.url)URL.revokeObjectURL(ui.npdf.url);
+ ui.npdf={busy:true};ui.dlg='npdf';render();
+ try{if(!AMMAC)throw new Error('App nicht vom Mac geöffnet');
+  const r=await fetch('/noten-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({titel:`${FNAME[K.fach]} ${K.name} – Notenübersicht`,unter:`${h}. Halbjahr ${NB.daten.sj} · ${A.length} ${isS2(K)?'Schüler':'Kinder'}`,spalten,zeilen})});
+  const j=await r.json();if(!r.ok)throw new Error(j.fehler||r.status);
+  const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  ui.npdf={name,url:URL.createObjectURL(new Blob([u],{type:'application/octet-stream'}))}}
+ catch(e){ui.npdf={fehler:`Die PDF ließ sich nicht erstellen – ist das iPad im Heim-WLAN und der Mac an? (${e.message})`}}
+ if(ui.dlg==='npdf')render()}
+function schulPaket(K){return {nb:KEY?NBC.verschl({app:'ewh-notenbuch',zeit:new Date().toISOString(),nb:NB,ka:S||null},KEY):null,
+ ka:{ewh:EWH.id,ewhPdf:EWHPDF.id===EWH.id?EWHPDF.b64:null,titel:EWH.titel,gespeichert:new Date().toLocaleString('de-DE'),klasse:K?K.name:'',
+  fehlen:K?(S.krank||[]).map(id=>K.kids.find(k=>k.id===id)).filter(Boolean).map(k=>kn(k)):[],st:S.st}}}
+function schulZeilen(zeile){return zeile(!!KEY,KEY?'Das Notenbuch wird dabei verschlüsselt mit auf dem Mac gesichert.':'Erst den Sicherungs-Code eingeben.<br><button class="b" data-a="nbPwFertig" style="margin-top:8px">Code eingeben</button>')+
+ '<div class="info">Geht nur <b>zu Hause im Heim-WLAN</b>, Mac an. „PDFs am Mac erstellen“ öffnet ein Fenster vom Mac: dort die PDFs laden, dann hierher zurück und „Ja, abschließen“ tippen.</div>'}
+function schulKnoepfe(){return ui.abGesendet?'<button class="b big grow" data-a="finishGo">Nochmal senden</button><button class="b pri big grow" data-a="finishSchule">Ja, Mac zeigte ✅ – abschließen</button>':
+ `<button class="b pri big grow" data-a="finishGo"${KEY?'':' disabled'}>PDFs am Mac erstellen</button>`}
+function macSend(){if(!KEY){ui.dlg='pw';render();return}
+ macForm('/f/sichern',NBC.verschl({app:'ewh-notenbuch',zeit:new Date().toISOString(),nb:NB,ka:S||null},KEY));
+ MACST={t:Date.now()};macDirty=false;try{localStorage.setItem(DB+'-mac',JSON.stringify(MACST))}catch(e){}macChipNeu()}
+async function finishGo(){
+ if(SCHULE){const K=S&&nbK(S.klasse);if(!S||!K||!KEY)return;macForm('/f/abschluss',schulPaket(K));S.macPdf=Date.now();save();ui.abGesendet=true;render();return}
+ if(!S||ui.ipadBusy)return;const K=nbK(S.klasse);if(!K||!macFrisch())return;
+ ui.ipadBusy=true;ui.ipadFehler='';render();
+ const fehlen=(S.krank||[]).map(id=>K.kids.find(k=>k.id===id)).filter(Boolean).map(k=>kn(k));
+ const basis=`${K.name}_${EWH.kurz}_${heute()}`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'_');
+ let pdfs;
+ try{if(!AMMAC)throw new Error('App nicht vom Mac geöffnet');
+  const r=await fetch('/ipad-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ewh:EWH.id,klasse:K.name,fehlen,st:S.st})});
+  const j=await r.json();if(!r.ok)throw new Error(j.fehler||r.status);
+  pdfs=j.pdfs.map(p=>{const bin=atob(p.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+   return {art:p.art,ok:false,name:`${basis}_${p.art==='EWH'?'Erwartungshorizonte':p.art==='Tipps'?'Tipps':'Uebersicht'}.pdf`,url:URL.createObjectURL(new Blob([u],{type:'application/octet-stream'}))}})}
+ catch(e){ui.ipadBusy=false;ui.ipadFehler=`Die PDFs ließen sich nicht erstellen – läuft der Mac? (${e.message}) Die Korrektur ist noch nicht abgeschlossen.`;render();return}
+ ui.ipadBusy=false;
+ if(ui.dlg!=='fertig'||!S){pdfs.forEach(p=>URL.revokeObjectURL(p.url));render();return}
+ act('finishYes');
+ if(!S){ipadWeg();ui.ipad=pdfs;ui.dlg='ipad';render()}else pdfs.forEach(p=>URL.revokeObjectURL(p.url));
+}
+async function ladePdfListe(){
+ if(SCHULE){window.open(MAC+'/f/pdfs','_blank');ui.pdfL={fehler:'Die Liste hat sich in einem neuen Fenster vom Mac geöffnet (nur im Heim-WLAN).'};return}
+ try{if(!AMMAC)throw new Error('App nicht vom Mac geöffnet');const r=await fetch('/pdfs',{cache:'no-store'});if(!r.ok)throw new Error(r.status);ui.pdfL=(await r.json()).liste||[]}
+ catch(e){ui.pdfL={fehler:`Der Mac ist nicht erreichbar – läuft er im selben WLAN? (${e.message})`}}
+ if(ui.dlg==='pdfs')render();
+}
+async function ewhVorschau(){
+ if(SCHULE){macForm('/f/vorschau',{s:stu(),ewh:EWH.id,ewhPdf:EWHPDF.id===EWH.id?EWHPDF.b64:null});return}
+ const si=S.si;ui.ov='ewh';ui.ewh=null;render();
+ try{const r=await fetch('/vorschau',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:stu(),ewh:EWH.id})});
+  const j=await r.json();if(!r.ok)throw new Error(j.fehler||r.status);ui.ewh={bilder:j.bilder}}
+ catch(e){ui.ewh={fehler:'Vorschau geht nicht – läuft der Mac-Server? ('+e.message+')'}}
+ if(ui.ov==='ewh'&&S.si===si)render();
+}
+async function ladeUnterschrift(){if(!AMMAC)return;try{const r=await fetch('/handschrift.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j.g&&j.g.unterschrift){UNTERSCHRIFT=j.g.unterschrift;if(S)render()}}}catch(e){}}
+async function macSave(){
+ const info=t=>{ui.mac=t;const e=$('#macInfo');if(e)e.textContent=t};
+ if(SCHULE){if(!KEY){info('Erst den Sicherungs-Code eingeben.');return}macForm('/f/abschluss',schulPaket(nbK(S.klasse)));S.macPdf=Date.now();save();info('An den Mac geschickt – siehe neues Fenster.');return}
+ if(!AMMAC){info('Geht nur, wenn die App vom Mac geöffnet wurde.');return}
+ const open=S.st.filter(s=>!isDone(s)).length;
+ info('Speichere …');
+ try{const r=await fetch('/speichern',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify((()=>{const K=nbK(S.klasse);return {ewh:EWH.id,titel:EWH.titel,gespeichert:new Date().toLocaleString('de-DE'),klasse:K?K.name:'',fehlen:K?(S.krank||[]).map(id=>K.kids.find(k=>k.id===id)).filter(Boolean).map(k=>kn(k)):[],st:S.st}})())});
+  const j=await r.json();if(!r.ok)throw new Error(j.fehler||r.status);
+  S.macPdf=Date.now();save();if(ui.dlg==='fertig')render();info(`✓ Auf dem Mac gespeichert: ${j.fertig} EWHs${open?`, ${open} noch offen (nicht enthalten)`:''} → Ordner ${j.ordner}`)}
+ catch(e){info('⚠ Nicht gespeichert – läuft der Mac-Server? ('+e.message+')')}
+}
+
+/* ================= Notenbuch (je Klasse/Kurs, ganzes Schuljahr; nur auf diesem iPad, gleiche DB, Schlüssel 'notenbuch') ================= */
+const NG=['1+','1','1–','2+','2','2–','3+','3','3–','4+','4','4–','5+','5','5–','6'];
+const NPL=[15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0];
+const nval=g=>{if(g==null||g===''||g==='fehlt')return null;if(typeof g==='number')return g;const b=+g[0];return g.length>1?(g[1]==='+'?b-.3:b+.3):b};
+/* nächste Drittelnote; Gleichstand → bessere Note (erste in NG) */
+const near=v=>{let best=null,d=99;NG.forEach(g=>{const x=Math.abs(nval(g)-v);if(x<d-1e-9){d=x;best=g}});return best};
+const num2=v=>v.toFixed(2).replace('.',',');
+const kaNote=g=>String(g).replace('−','–');
+const SEK2=['EF','Q1','Q2'];
+const STUFEN={en:['5','6','7','8','9','10','EF','Q1','Q2'],inf:['5','6','9','10','EF','Q1','Q2']};
+const isS2=K=>SEK2.includes(K.stufe); /* Oberstufe: Kurs, S/M, „Klausuren“ – Noten aber überall 1+ … 6 */
+const zP=(K,g)=>g!=null&&(K.stufe==='Q1'||K.stufe==='Q2')&&NG.includes(g)?`${g} (${NPL[NG.indexOf(g)]} P.)`:g;
+const npZuNote=g=>typeof g==='number'&&NPL.includes(g)?NG[NPL.indexOf(g)]:g;
+/* Notenspiegel einer Klassenarbeit im Notenbuch (Wunsch 06.12.2026): Anzahl je 1+ … 6, Ø, ab 4–, fehlt, offen */
+function kaSpiegel(a,kinder){
+ const cnt=Object.fromEntries(NG.map(g=>[g,0]));let fe=0,of=0;const vs=[];
+ kinder.forEach(k=>{const g=a.noten[k.id];if(g==null||g==='')of++;else if(g==='fehlt')fe++;else{const v=nval(kaNote(g));if(v==null||isNaN(v)){of++;return}cnt[near(v)]++;vs.push(v)}});
+ const avg=vs.length?vs.reduce((x,y)=>x+y,0)/vs.length:null,max=Math.max(1,...Object.values(cnt));
+ const u4=vs.filter(v=>v>=4.3-1e-9).length;
+ return `<section class="kasp"><table><tr>${NG.map(g=>`<th>${g}</th>`).join('')}</tr>
+ <tr>${NG.map(g=>`<td><div class="kbar" style="height:${Math.round(cnt[g]/max*34)}px;background:${nval(g)<2.5?'#7fbf8e':nval(g)<4.5?'#e6c35c':'#e08a7a'}"></div><b>${cnt[g]||''}</b></td>`).join('')}</tr></table>
+ <p>Durchschnitt <b>${avg==null?'–':num2(avg)}</b> · ab 4–: <b>${u4}</b> · mitgeschrieben <b>${vs.length}</b>${fe?` · fehlt <b>${fe}</b>`:''}${of?` · <span style="color:var(--bad)">noch ohne Note <b>${of}</b></span>`:''}</p></section>`}
+const isBad=g=>g!=null&&g!=='fehlt'&&nval(g)>3.3+1e-9;
+const klassenArbeiten=K=>!(K.fach==='inf'&&(K.stufe==='5'||K.stufe==='6'));
+const hasArb=(K,k)=>klassenArbeiten(K)&&!(isS2(K)&&k&&k.bel==='M');
+const arbWort=K=>isS2(K)?'Klausuren':'Klassenarbeiten';
+const heute=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const isoVon=ms=>{const d=new Date(ms);return isNaN(d)?heute():`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const ddmm=d=>d?`${d.slice(8,10)}.${d.slice(5,7)}.`:'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let NB=null,VIEW='nb',nbOk=true;
+const nbNeu=()=>({v:1,daten:{sj:'2026/27',q2:'2026-10-26',hj2:'2027-02-01',q4:'2027-04-05'},fach:'en',klassen:[],gesichert:null,geaendert:null});
+const hjVon=d=>d>=NB.daten.hj2?2:1;
+const qVon=d=>hjVon(d)===1?(d>=NB.daten.q2?2:1):(d>=NB.daten.q4?4:3);
+const nbK=id=>NB&&NB.klassen.find(k=>k.id===id);
+const fmtG=g=>g==null?'–':String(g);
+const FC={en:'#2E7D4F',inf:'#2E2E2E'},FNAME={en:'Englisch',inf:'Informatik'};
+/* ---------- Namen: Vorname (vn) + Nachname (nn); k.n = „Vorname Nachname“ bleibt für Abgleich mit der Korrektur ---------- */
+const PART=new Set(['van','von','vom','de','der','den','da','di','du','le','la','el','al','ten','ter','zu','zur','dos','das','del','bin']);
+function teile(z){z=String(z||'');
+ if(z.includes('\t')){const p=z.split('\t').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);if(!p.length)return null;return {nn:p[0],vn:p.slice(1).join(' ')}}
+ z=z.replace(/\s+/g,' ').trim();if(!z)return null;
+ if(z.includes(',')){const i=z.indexOf(',');return {nn:z.slice(0,i).trim(),vn:z.slice(i+1).trim()}}
+ const w=z.split(' ');if(w.length<2)return {vn:w[0],nn:''};
+ let i=w.length-1;while(i>1&&PART.has(w[i-1].toLowerCase())&&w[i-1]===w[i-1].toLowerCase())i--;
+ return {vn:w.slice(0,i).join(' '),nn:w.slice(i).join(' ')}}
+const kv=k=>`${k.vn||''} ${k.nn||''}`.trim()||k.n||'';
+const kn=kv; /* Anzeige überall „Vorname Nachname“, sortiert wird nach Nachname (kSort) */
+const kRuf=k=>k.vn||k.nn||k.n||'';
+function kSetz(k,vn,nn){k.vn=vn;k.nn=nn;k.n=kv(k)}
+function kNeu(t,np){const k={id:uid()};kSetz(k,t.vn,t.nn);if(np)k.bel='S';return k}
+function kSort(K){K.kids.sort((a,b)=>(a.nn||a.vn).localeCompare(b.nn||b.vn,'de',{sensitivity:'base'})||(a.vn||'').localeCompare(b.vn||'','de',{sensitivity:'base'}))}
+const aktiv=K=>K.kids.filter(k=>!k.weg);
+function nbMigrieren(){let x=false;
+ NB.klassen.filter(isS2).forEach(K=>{const c=v=>{const w=npZuNote(v);if(w!==v)x=true;return w};
+  K.ka.forEach(a=>Object.keys(a.noten).forEach(id=>a.noten[id]=c(a.noten[id])));
+  K.kids.forEach(k=>{(k.vok||[]).forEach(v=>v.g=c(v.g));['q','hj','z'].forEach(f=>{const o=k[f]||{};Object.keys(o).forEach(i=>o[i]=c(o[i]))})})});NB.klassen.forEach(K=>{let m=false;K.kids.forEach(k=>{if(k.nn==null||k.vn==null){const t=teile(k.n)||{vn:k.n||'',nn:''};kSetz(k,t.vn,t.nn);m=true}});
+ if(m){K.namenPruefen=true;kSort(K);x=true}});return x}
+
+/* ---------- Bemerkungen: alltäglich (QUICK) + aus den SoMi-Docs (MORE, Sek I / Sek II) ---------- */
+const BC={g:{fg:'#1E6B30',bg:'#E7F3EA',bd:'#9CCBA8',title:'Stark'},o:{fg:'#8A5300',bg:'#FCEFD9',bd:'#E7C188',title:'Mittel'},r:{fg:'#A3231B',bg:'#FBE5E3',bd:'#E3A39D',title:'Schwach'},n:{fg:'#3D4756',bg:'#F1EFEB',bd:'#D9D5CE',title:'Entwicklung und Notizen'}};
+const BEM={
+en:{quick:{g:['Mitarbeit aktiv','arbeitet selbstständig','Hausaufgaben sorgfältig','spricht in ganzen Sätzen Englisch','hilft anderen','Vokabeln sicher'],
+ o:['beteiligt sich gelegentlich','braucht Anstöße','lässt sich ablenken','wechselt ins Deutsche','Hausaufgaben unvollständig'],
+ r:['Hausaufgaben vergessen','Material vergessen','keine Mitarbeit','stört den Unterricht','Vokabeln nicht gelernt']},
+ I:{g:['beteiligt sich sehr häufig und von sich aus','spricht flüssig und weitgehend fehlerfrei Englisch','bringt den Unterricht mit eigenen Ideen voran','beteiligt sich regelmäßig','antwortet meist auf Englisch und in ganzen Sätzen','reagiert auf Beiträge anderer','Abgaben vollständig, sorgfältig und sprachlich sehr sicher','geht über die Aufgabenstellung hinaus','Abgaben vollständig und überwiegend richtig','Heft ordentlich geführt','spricht frei, flüssig und gut verständlich','Inhalt gut gegliedert, Medien sinnvoll eingesetzt','spricht weitgehend frei und verständlich','Inhalt passend, Aufbau erkennbar','Wortschatz sehr sicher, auch in neuen Zusammenhängen','lernt Vokabeln zuverlässig','arbeitet konzentriert, selbstständig und zuverlässig','hilft anderen in Partner- und Gruppenarbeit','arbeitet meist konzentriert','hat Material in der Regel dabei'],
+ o:['meldet sich vor allem bei Aufgaben, die sicher gelingen','wechselt bei Schwierigkeiten ins Deutsche','Abgaben meist vollständig, mit einigen Fehlern','Heftführung lückenhaft','liest teilweise ab','Inhalt knapp, Aussprache teils unsicher','Vokabelkenntnisse schwankend','braucht häufiger Anstöße','lässt sich leicht ablenken'],
+ r:['beteiligt sich selten, meist nur nach Aufforderung','antwortet oft nur mit einzelnen Wörtern','beteiligt sich kaum, auch nach Aufforderung','spricht kaum Englisch','Abgaben häufig unvollständig oder fehlend','viele Fehler, Korrekturen werden nicht übernommen','Abgaben fehlen meistens','Heft nicht vorhanden oder unbrauchbar','liest überwiegend ab, schwer verständlich','Inhalt lückenhaft','Präsentation nicht oder kaum vorbereitet','Präsentation nicht gehalten','lernt Vokabeln unregelmäßig','große Lücken im Grundwortschatz','Material fehlt häufig','stört gelegentlich den Unterricht','arbeitet kaum mit, stört häufig'],
+ n:['deutliche Steigerung seit dem letzten Eintrag','leichte Steigerung','Leistung gleichbleibend','Leistung nachgelassen','Gespräch mit Kind geführt','Eltern informiert']},
+ II:{g:['trägt das Unterrichtsgespräch mit eigenständigen, weiterführenden Beiträgen','argumentiert differenziert und bezieht sich auf Beiträge anderer','äußert sich flüssig, idiomatisch und sprachlich sicher','beteiligt sich regelmäßig mit sachlich fundierten Beiträgen','belegt Aussagen am Text','verwendet Fachbegriffe der Textanalyse meist korrekt','Texte inhaltlich überzeugend, klar strukturiert, sprachlich sehr sicher','Zieltextformat souverän umgesetzt','Texte inhaltlich angemessen und gut gegliedert','Zieltextformat überwiegend beachtet','frei vorgetragen, fachlich fundiert und adressatengerecht','reagiert souverän auf Nachfragen','weitgehend frei vorgetragen, inhaltlich solide','Medien unterstützen den Vortrag','breiter, präziser Wortschatz, auch thematisch und fachsprachlich','Wortschatz angemessen, gelegentlich ungenau','arbeitet selbstständig, zuverlässig und zielorientiert','übernimmt Verantwortung in Gruppenarbeiten','arbeitet zuverlässig mit'],
+ o:['beteiligt sich gelegentlich, vor allem bei reproduktiven Fragen','Beiträge bleiben häufig an der Oberfläche','Ausdruck verständlich, aber wenig variabel','Texte inhaltlich knapp, Struktur ausbaufähig','wiederkehrende Fehler in Grammatik und Satzbau','teilweise abgelesen, Gliederung erkennbar','Fachsprache unsicher','Wortschatz eingeschränkt, Umschreibungen häufig','arbeitet ungleichmäßig, braucht Anstöße'],
+ r:['beteiligt sich selten und meist nur nach Aufforderung','Beiträge oft unvollständig oder ohne Textbezug','beteiligt sich kaum am Unterrichtsgespräch','Äußerungen auf Englisch nur bruchstückhaft','Aufgaben häufig unvollständig oder verspätet','Zieltextformat kaum beachtet','schriftliche Aufgaben fehlen meistens','überwiegend abgelesen, inhaltliche Lücken','nicht oder kaum vorbereitet','Wortschatz deutlich eingeschränkt','Grundwortschatz lückenhaft','Material und Lektüre fehlen häufig','arbeitet kaum mit'],
+ n:['deutliche Steigerung seit dem letzten Eintrag','leichte Steigerung','Leistung gleichbleibend','Leistung nachgelassen','Beratungsgespräch geführt','Fehlstunden beeinträchtigen die Beurteilung']}},
+inf:{quick:{g:['Mitarbeit aktiv','Aufgabe am Rechner vollständig gelöst','hilft anderen sinnvoll','Ergebnis gespeichert und abgegeben','gute Idee zur Lösung eingebracht','Fehler selbstständig gefunden','Gerät ordentlich hinterlassen'],
+ o:['Mitarbeit nur auf Nachfrage','Aufgabe am Rechner teilweise gelöst','braucht häufig Hilfe','Abgabe unvollständig','arbeitet abgelenkt','Material vergessen','Anmeldedaten vergessen'],
+ r:['keine Mitarbeit','Aufgabe am Rechner nicht bearbeitet','lässt andere die Arbeit machen','Abgabe fehlt','private Nutzung des Geräts (Spiele, Videos)','Hausaufgaben vergessen','unsachgemäßer Umgang mit Geräten']},
+ I:{g:['beteiligt sich regelmäßig mit fachlich richtigen und weiterführenden Beiträgen','beteiligt sich häufig mit überwiegend richtigen Beiträgen','setzt Aufgaben am Rechner sicher und selbstständig um, erweitert Programme eigenständig','setzt Aufgaben am Rechner meist selbstständig und korrekt um','zerlegt Probleme sicher in Teilschritte, findet und behebt Fehler systematisch','beschreibt Lösungswege meist schlüssig, findet Fehler mit kleinen Hinweisen','gibt vollständig, pünktlich und sauber kommentiert ab','gibt vollständig und pünktlich ab, Dokumentation meist nachvollziehbar','stellt Ergebnisse fachlich richtig, anschaulich und frei vor, beantwortet Fragen sicher','stellt Ergebnisse verständlich und weitgehend richtig vor','arbeitet konzentriert und ausdauernd, übernimmt Verantwortung im Team','arbeitet zielstrebig, bringt sich im Team gut ein'],
+ o:['beteiligt sich gelegentlich, Beiträge meist auf Nachfrage','setzt einfache Aufgaben am Rechner um, braucht bei neuen Befehlen Unterstützung','löst bekannte Aufgabentypen, bei neuen Problemen unsicher','gibt meist ab, Dokumentation lückenhaft','stellt Ergebnisse vor, Erklärung des Programms teils unklar','arbeitet meist ruhig, im Team eher zurückhaltend'],
+ r:['beteiligt sich selten, Beiträge oft unvollständig','beteiligt sich kaum oder gar nicht am Unterrichtsgespräch','setzt Aufgaben am Rechner nur mit viel Hilfe um, Programme bleiben oft unfertig','setzt Aufgaben am Rechner kaum um, auch mit Hilfe','hat Schwierigkeiten, Lösungswege zu beschreiben, probiert planlos','kann einfache Abläufe auch mit Hilfe kaum beschreiben','Abgaben häufig unvollständig oder verspätet','Abgaben fehlen überwiegend','Präsentation lückenhaft, Funktionsweise kaum erklärt','Präsentation nicht gehalten oder ohne erkennbaren Inhalt','arbeitet oft abgelenkt, trägt im Team wenig bei','arbeitet kaum, stört die Arbeit anderer'],
+ n:['hat sich deutlich verbessert','hat sich leicht verbessert','Leistung stabil','Leistung hat nachgelassen','sollte zu Hause mehr üben (z. B. mit der Lernplattform)']},
+ II:{g:['bringt sich kontinuierlich mit fachlich fundierten, weiterführenden Beiträgen ein und verwendet Fachbegriffe sicher','beteiligt sich regelmäßig mit überwiegend korrekten Beiträgen und verwendet Fachbegriffe meist sicher','implementiert auch komplexe Lösungen sicher, sauber strukturiert und selbstständig getestet','implementiert Lösungen weitgehend korrekt und strukturiert','modelliert Problemstellungen sicher (z. B. UML, Datenbanken, Automaten) und bewertet Lösungen kritisch','modelliert Problemstellungen meist angemessen und begründet Entscheidungen','Ausarbeitungen, Protokolle und Code-Dokumentation vollständig, präzise und fachsprachlich sicher','Ausarbeitungen vollständig und überwiegend präzise','präsentiert fachlich fundiert, gut strukturiert und frei, beantwortet Rückfragen souverän','präsentiert verständlich und strukturiert, Rückfragen meist sicher','arbeitet selbstständig, plant Projektschritte und übernimmt Verantwortung im Team','arbeitet zuverlässig und trägt im Projekt gut bei'],
+ o:['beteiligt sich gelegentlich, Beiträge überwiegend reproduktiv','implementiert Standardaufgaben, bei neuen Strukturen unsicher','wendet bekannte Modellierungen an, Transfer gelingt nur teilweise','Ausarbeitungen meist vorhanden, teils oberflächlich','präsentiert inhaltlich angemessen, Struktur oder Fachsprache teils unsicher','arbeitet meist zuverlässig, im Projekt eher ausführend'],
+ r:['beteiligt sich selten, Beiträge oft unpräzise oder fachlich fehlerhaft','beteiligt sich kaum oder gar nicht am Unterrichtsgespräch','Implementierungen häufig fehlerhaft oder unvollständig','implementiert auch einfache Aufgaben kaum','Modelle lückenhaft, Lösungswege kaum begründet','kann Problemstellungen auch mit Hilfe kaum modellieren','Ausarbeitungen häufig unvollständig oder verspätet','Ausarbeitungen fehlen überwiegend','Präsentation lückenhaft, Rückfragen kaum beantwortet','Präsentation nicht gehalten oder fachlich unzureichend','arbeitet unregelmäßig, Projektbeitrag gering','arbeitet kaum mit, Projektbeitrag nicht erkennbar'],
+ n:['deutliche Leistungssteigerung','leichte Leistungssteigerung','Leistung stabil','Leistung hat nachgelassen','sollte Inhalte eigenständig nacharbeiten']}}};
+const BFARBE={};Object.values(BEM).forEach(F=>Object.values(F).forEach(M=>Object.keys(M).forEach(k=>M[k].forEach(t=>{if(!BFARBE[t])BFARBE[t]=k}))));
+/* eigene Bausteine (NB.eigen[fach][farbe]) und Häufigkeit (NB.bemZahl). Reihenfolge wird je App-Start festgelegt, damit beim Tippen nichts springt. */
+function nbEigene(f){NB.eigen=NB.eigen||{};return NB.eigen[f]=NB.eigen[f]||{g:[],o:[],r:[]}}
+function eigReg(){if(!NB)return;Object.values(NB.eigen||{}).forEach(E=>Object.keys(E).forEach(c=>E[c].forEach(t=>{if(!BFARBE[t])BFARBE[t]=c})))}
+let ORD={};
+function quickListe(f,c){const base=(BEM[f].quick[c]||[]).concat(nbEigene(f)[c]||[]),z=NB.bemZahl||{};
+ if(!ORD[f+c])ORD[f+c]=base.slice().sort((a,b)=>(z[b]||0)-(z[a]||0));const o=ORD[f+c];return o.filter(t=>base.includes(t)).concat(base.filter(t=>!o.includes(t)))}
+const bemZaehlen=t=>{NB.bemZahl=NB.bemZahl||{};NB.bemZahl[t]=(NB.bemZahl[t]||0)+1};
+/* Rückgängig im Notenbuch: Stand vor jeder Änderung (max. 30), Code-Prüfwert bleibt immer der aktuelle */
+let NBUNDO=[],undoT=null;
+function nbUndoPush(vor,msg){if(vor==null||vor===JSON.stringify(NB))return;NBUNDO.push(vor);if(NBUNDO.length>30)NBUNDO.shift();ui.undoMsg=msg||'Gespeichert';ui.undoBis=Date.now()+6000;clearTimeout(undoT);undoT=setTimeout(()=>{ui.undoBis=0;const t=$('.toast');if(t)t.remove()},6000)}
+const toastHtml=()=>VIEW==='nb'&&ui.undoBis>Date.now()&&NBUNDO.length?`<div class="toast"><span>${esc(ui.undoMsg)}</span><button data-a="nbUndo">↶ Rückgängig</button></div>`:'';
+const bstyle=k=>{const c=BC[k||'n'];return `--fg:${c.fg};--b2:${c.bg};--bd:${c.bd}`};
+
+/* ---------- Speichern ---------- */
+async function nbLoad(){try{const d=await db();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('notenbuch');q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){try{return JSON.parse(localStorage.getItem(DB+'-notenbuch'))}catch(_){return null}}}
+async function nbSave(){NB.geaendert=Date.now();const data=JSON.parse(JSON.stringify(NB));
+ try{const d=await db();await new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(data,'notenbuch');tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});nbOk=true}
+ catch(e){try{localStorage.setItem(DB+'-notenbuch',JSON.stringify(data));nbOk=true}catch(_){nbOk=false}}
+ macNb()}
+
+/* ---------- Klassenarbeit aus der Korrektur übertragen ---------- */
+function nbSyncKA(){
+ ewhSync();
+ if(!S||!S.klasse||!NB)return;const K=nbK(S.klasse);if(!K)return;
+ let a=K.ka.find(x=>x.id===S.id);
+ if(!a){a={id:S.id,titel:EWH.kurz,d:isoVon(+S.id),quelle:'korrektur',noten:{}};K.ka.push(a);K.ka.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0)}
+ const ids=new Set(K.kids.map(k=>k.id)),neu={};
+ Object.keys(a.noten).forEach(id=>{if(!S.st.some(s=>s.kid===id)&&!(S.krank||[]).includes(id))neu[id]=a.noten[id]});
+ (S.krank||[]).forEach(id=>{if(ids.has(id))neu[id]='fehlt'});
+ S.st.forEach(s=>{if(s.kid&&ids.has(s.kid)&&isDone(s))neu[s.kid]=kaNote(grade(total(s)))});
+ if(JSON.stringify(neu)!==JSON.stringify(a.noten)){a.noten=neu;nbSave()}
+}
+
+/* ---------- Rechnen ---------- */
+function arbAvg(K,k,h){if(!hasArb(K,k))return null;const np=false;
+ const v=K.ka.filter(a=>hjVon(a.d)===h).map(a=>a.noten[k.id]).filter(g=>g!=null&&g!=='fehlt').map(g=>np?+g:nval(g));
+ return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
+const fmtAvg=v=>v==null?'–':num2(v);
+function hjVorschlag(K,k,h){const q=k.q||{},a=q[2*h-1],b=q[2*h];if(a==null||b==null)return null;const np=false;
+ const raw=np?(a+b)/2:(nval(a)+nval(b))/2;return {raw,g:np?Math.round(raw):near(raw)}}
+function zVorschlag(K,k,h){const hj=(k.hj||{})[h];if(hj==null)return {txt:'Erst die SoMi-Halbjahresnote eintragen.',g:null};
+ const np=false,u='';
+ if(!hasArb(K,k))return {g:hj,txt:(isS2(K)?'Mündlich belegt':'Klasse 5/6 ohne Klassenarbeiten')+`: Zeugnisnote = SoMi-Halbjahresnote ${hj}${u}.`};
+ const arb=arbAvg(K,k,h);if(arb==null)return {g:null,txt:`Noch keine ${arbWort(K)} in diesem Halbjahr.`};
+ const raw=np?(arb+hj)/2:(arb+nval(hj))/2,g=np?Math.round(raw):near(raw);
+ return {g,txt:`50 % ${np?'Klausuren':'Arbeiten'} Ø ${fmtAvg(arb,np)} + 50 % SoMi ${hj}${np?u:` (${num2(nval(hj))})`} = ${np?raw.toFixed(2).replace('.',','):num2(raw)} → ${zP(K,g)}`}}
+/* Vorschlag Quartalsnote SoMi: Bemerkungen grün 1,7 · orange 3,0 · rot 4,7 (grau/Notizen zählen nicht), Vokabeltests mit ihrer Note; alle gleich; ab 3 Einträgen, mind. 1 Bemerkung */
+const BWERT={g:1.7,o:3,r:4.7};
+function qVorschlag(K,k,qn){const np=false,v=[];let b=0;
+ (k.somi||[]).filter(e=>qVon(e.d)===qn).forEach(e=>(e.t||[]).forEach(t=>{const w=BWERT[BFARBE[t]];if(w!=null){v.push(w);b++}}));
+ if(K.fach==='en')(k.vok||[]).filter(x=>qVon(x.d)===qn).forEach(x=>{const w=np?nval(NG[NPL.indexOf(+x.g)]):nval(x.g);if(w!=null&&!isNaN(w))v.push(w)});
+ const n=v.length;if(!b||n<3)return {g:null,b,n};
+ const raw=v.reduce((x,y)=>x+y,0)/n,g0=near(raw);return {raw,g:np?NPL[NG.indexOf(g0)]:g0,b,n,vt:n-b}}
+function qText(K,k,qn,u){const v=qVorschlag(K,k,qn),wo=`${v.b} Bemerkung${v.b===1?'':'en'}${v.n-v.b?` + ${v.n-v.b} Vokabeltest${v.n-v.b===1?'':'s'}`:''}`;
+ if(v.g==null)return `Vorschlag ab 3 Einträgen mit mind. 1 Bemerkung – bisher ${v.n?wo:'keine'} in Q${qn}.`;
+ return `Vorschlag aus ${wo}: Ø ${num2(v.raw)} → <b>${v.g}${u}</b> (blau umrandet) · antippen zum Eintragen`}
+function letzteSomi(K,k){const d=(k.somi||[]).map(e=>e.d).sort().pop();return d||K.erstellt}
+const langeNicht=(K,k)=>(Date.parse(heute())-Date.parse(letzteSomi(K,k)))/864e5>=42;
+
+/* ---------- Ansichten ---------- */
+function nbHead(backA,title,sub,right,fach){return `<header${fach?` class="fach" style="--fc:${FC[fach]}"`:''}>${backA?`<button class="b" data-a="${backA}" aria-label="Zurück" style="width:44px;padding:0;font-size:22px">‹</button>`:''}<div class="t"><b style="font-size:21px">${fach?`<span class="fb">${FNAME[fach]}</span>`:''}${title}</b><span>${sub}</span></div><span class="grow"></span>${right}</header>`}
+function nbView(){
+ if(!NB)return '<p style="padding:20px">Lädt …</p>';
+ const K=nbK(ui.nbK);
+ if(K&&ui.nbKid&&K.kids.some(k=>k.id===ui.nbKid))return nbKindView(K,K.kids.find(k=>k.id===ui.nbKid));
+ if(K)return nbKlasseView(K);
+ return nbStartView();
+}
+function nbStartView(){
+ const d=heute(),hj=hjVon(d),q=qVon(d),f=NB.fach,ks=NB.klassen.filter(k=>k.fach===f);
+ let ka='';
+ if(!NB.klassen.length&&!S&&NBLISTE.length){const b=NBLISTE[0];
+  ka+=`<section class="tile" style="border:2px solid var(--ok);grid-column:1/-1"><b style="font-size:19px">Auf dem Mac liegt eine Sicherung deines Notenbuchs (Stand ${esc(b.zeit)}).</b><span style="font-size:15px">Wurde das iPad zurückgesetzt? Dann hol dein Notenbuch mit deinem Passwort zurück.</span><button class="b pri big" style="align-self:flex-start" data-a="nbDlg" data-x="laden">Notenbuch wiederherstellen …</button></section>`}
+ if(S&&f==='en'){const K=nbK(S.klasse),fe=S.st.filter(isDone).length,alle=fe===S.st.length;
+  ka+=`<section class="tile" style="border:2px solid var(--blue);grid-column:1/-1"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b style="font-size:18px" class="grow">Korrektur läuft: ${esc(EWH.titel)}${K?' · '+esc(K.name):''} – ${fe} von ${S.st.length} fertig</b>${alle?`<button class="b" data-a="nbKa">Öffnen</button><button class="b pri big" data-a="dlg" data-x="fertig">Korrektur abschließen …</button>`:`<button class="b pri big" data-a="nbKa">Weiterkorrigieren →</button>`}<button class="b" style="color:var(--bad)" data-a="dlg" data-x="wipe">Löschen …</button></div>
+  ${K?`<span style="font-size:15px;color:var(--mut)">${alle?'Alle Arbeiten sind fertig. Nach dem Drucken abschließen – die Noten bleiben im Notenbuch.':`Fertige Noten werden automatisch ins Notenbuch ${esc(K.name)} übertragen.`}</span>`:`<span style="font-size:15px">Diese Arbeit gehört noch zu keiner Klasse. Aus den Namen kann ich die Klassenliste anlegen und die Noten übertragen.</span><button class="b" data-a="nbDlg" data-x="link" style="align-self:flex-start">Klassenliste aus dieser Arbeit anlegen …</button>`}</section>`}
+ const tile=K=>{const np=isS2(K),qq=K.stufe&&qVon(d),A=aktiv(K);const hints=[];
+  const alt=A.filter(k=>langeNicht(K,k)).length;if(alt)hints.push(['#B26A00',`SoMi: ${alt} ${alt===1?'Kind':'Kinder'} seit 6 Wochen ohne Eintrag`]);
+  const offen=A.filter(k=>(k.q||{})[qq]==null).length;if(offen)hints.push(['#7A808A',`Quartalsnote Q${qq}: ${offen} offen`]);
+  const la=K.ka.filter(a=>hjVon(a.d)===hj).slice(-1)[0];
+  if(la){const fe=Object.values(la.noten).filter(g=>g==='fehlt').length;hints.push([fe?'#B26A00':'#2E7D4F',`${esc(la.titel)} eingetragen${fe?` · ${fe} ${fe===1?'fehlt':'fehlen'}`:''}`])}
+  const korr=K.fach==='en'&&!np;
+  return `<section class="tile fk" style="--fc:${FC[K.fach]};cursor:pointer" role="button" data-a="nbOpen" data-k="${K.id}"><div style="display:flex;align-items:baseline;gap:10px"><h2>${esc(K.name)}</h2><span class="grow" style="color:var(--mut);font-size:15px">${np?'Oberstufe':'Sek I'} · ${A.length} ${np?'Schüler':'Kinder'}</span><button class="b" data-a="nbEdit" data-k="${K.id}" aria-label="${esc(K.name)} bearbeiten">✎</button></div>
+  <div style="display:flex;flex-direction:column;gap:4px">${hints.map(([c,t])=>`<span class="hint"><i style="background:${c}"></i>${t}</span>`).join('')||'<span class="hint" style="color:var(--mut)">Noch keine Einträge.</span>'}</div>
+  ${korr?`<div style="display:flex;gap:8px;margin-top:auto;padding-top:6px"><button class="b grow" data-a="nbKorr" data-k="${K.id}">Arbeit korrigieren</button></div>`:''}</section>`};
+ return `<div class="app">${nbHead('',`Schuljahr ${esc(NB.daten.sj)}`,`${hj}. Halbjahr · ${q}. Quartal läuft`,`${macChip()}<button class="b" data-a="nbDlg" data-x="menuNb" aria-label="Mehr">⋯</button>`)}
+ <div class="nbmain" data-sc="start"><div style="display:flex;align-items:center;gap:16px;margin-bottom:16px"><h1 style="margin:0;font-size:28px" class="grow">Meine Klassen und Kurse</h1>
+ <div class="seg big" role="group" aria-label="Fach" style="--fc:${FC[f]}"><button class="${f==='en'?'on':''}" data-a="nbFach" data-x="en">Englisch</button><button class="${f==='inf'?'on':''}" data-a="nbFach" data-x="inf">Informatik</button></div></div>
+ <div class="tiles">${ka}${ks.map(tile).join('')}<button class="tile add" data-a="nbDlg" data-x="neu">+ ${f==='en'?'Klasse oder Kurs':'Informatik-Klasse oder -Kurs'} anlegen</button></div></div></div>`;
+}
+function gcell(g,np,extra=''){
+ if(g==null)return `<td class="mu"${extra}>–</td>`;if(g==='fehlt')return `<td class="fe"${extra}>fehlt</td>`;
+ return isBad(g,np)?`<td${extra}><span class="rk">${g}</span></td>`:`<td class="gd"${extra}>${g}</td>`}
+/* Zeilenfarben der Klassentabelle: Regenbogen von Rot bis Violett, je Farbe eine kräftigere und eine hellere Zeile */
+function regenbogen(i,n){const paare=Math.max(1,Math.ceil(n/2)),p=Math.floor(i/2),h=Math.round(paare>1?p*285/(paare-1):0);
+ return i%2?`hsl(${h} 50% 98.5%)`:`hsl(${h} 55% 95.5%)`}
+function nbKlasseView(K){
+ const h=ui.hj,np=isS2(K),en=K.fach==='en',arbK=klassenArbeiten(K),kas=arbK?K.ka.filter(a=>hjVon(a.d)===h):[];
+ const A=aktiv(K),vk=k=>(k.vok||[]).filter(v=>hjVon(v.d)===h);const nV=en?Math.max(0,...A.map(k=>vk(k).length)):0;
+ const qa=2*h-1,qb=2*h,mode=ui.km||'tab';
+ const right=`<div class="seg" role="group" aria-label="Halbjahr"><button class="${h===1?'on':''}" data-a="nbHj" data-x="1">1. Halbjahr</button><button class="${h===2?'on':''}" data-a="nbHj" data-x="2">2. Halbjahr</button></div>
+ <button class="b${mode==='bem'?' pri':''}" data-a="${mode==='bem'?'nbMode':'nbMulti'}" data-x="tab">${mode==='bem'?'✓ Fertig':'Bemerkung für mehrere'}</button><button class="b${mode==='zeug'?' pri':''}" data-a="nbMode" data-x="${mode==='zeug'?'tab':'zeug'}">Zeugnisnoten erstellen</button><button class="b" data-a="nbDlg" data-x="menuK" aria-label="Mehr">⋯</button>`;
+ const head=nbHead('nbHome',esc(K.name),`${A.length} ${np?'Schüler':'Kinder'} · Name antippen öffnet das Kinderblatt`,right,K.fach);
+ let body;
+ if(!A.length)body=`<div class="card" style="margin:16px 22px">Noch keine Namen. Über ⋯ → „Klasse bearbeiten“ eintragen.</div>`;
+ else if(mode==='bem'){const sel=new Set(ui.msel||[]),dd=heute(),ks=A.filter(k=>sel.has(k.id)),B=BEM[K.fach],MORE=np?B.II:B.I,keys=ui.more?['g','o','r','n']:['g','o','r'];
+  const heuteT=k=>((k.somi||[]).find(e=>e.d===dd)||{t:[]}).t;
+  const L=`<main class="kmid" style="padding:14px 16px;gap:12px;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:10px"><b class="grow" style="font-size:18px">1. Kinder antippen · 2. Bemerkung rechts antippen</b><button class="b" data-a="nbMSel" data-c="alle">Alle</button><button class="b" data-a="nbMSel" data-c="keine">Keine</button></div>
+  <div class="mgrid" data-sc="mgrid">${A.map(k=>{const t=heuteT(k);return `<button class="mk${sel.has(k.id)?' on':''}" data-a="nbMSel" data-c="${k.id}">${esc(kv(k))}<small>${t.length?esc(t.join(' · ')):'heute noch nichts'}</small></button>`}).join('')}</div></main>`;
+  const Rr=`<aside class="kbem" data-sc="bemM"><span style="font-size:15px;color:var(--mut)">${ks.length?`<b style="color:var(--ink)">${ks.length} ${ks.length===1?'Kind':'Kinder'}</b> ausgewählt – nochmal antippen nimmt die Bemerkung bei allen wieder raus.`:'Erst links Kinder auswählen.'}</span>
+  ${keys.map(c=>`<div style="display:flex;flex-direction:column;gap:7px"><span class="bh" style="color:${BC[c].fg}">${BC[c].title}</span><div style="display:flex;flex-wrap:wrap;gap:6px">${quickListe(K.fach,c).concat(ui.more?MORE[c]||[]:[]).map(t=>`<button class="bm${ks.length&&ks.every(k=>heuteT(k).includes(t))?' on':''}" style="${bstyle(c)}" data-a="nbBemM" data-t="${esc(t)}"${ks.length?'':' disabled'}>${esc(t)}</button>`).join('')}</div></div>`).join('')}
+  <button class="b" style="min-height:52px;color:var(--blue);font-weight:600" data-a="nbMore">${ui.more?'Weniger anzeigen':'Weitere Bemerkungen anzeigen'}</button></aside>`;
+  body=`<div class="kwrap">${L}${Rr}</div>`}
+ else if(mode==='ka'){const a=K.ka.find(x=>x.id===ui.kaId);if(!a){ui.km='tab';return nbKlasseView(K)}
+  const pick=k=>{const g=a.noten[k.id];
+   if(false)return NPL.map(p=>`<button class="gb sm${g===p?' on':''}" data-a="nbKaSet" data-c="${k.id}" data-x="${p}">${p}</button>`).join('');
+   const base=g&&g!=='fehlt'?g[0]:null,t=g&&g.length>1?g[1]:null;
+   return ['1','2','3','4','5','6'].map(b=>`<button class="gb${base===b?' on':''}" data-a="nbKaSet" data-c="${k.id}" data-x="${b}">${b}</button>`).join('')+
+    `<button class="gb${t==='+'?' on':''}" data-a="nbKaTend" data-c="${k.id}" data-x="+">+</button><button class="gb${t==='–'?' on':''}" data-a="nbKaTend" data-c="${k.id}" data-x="–">–</button>`};
+  body=`<section class="modebar"><label>Titel <input class="inl" id="kaT" value="${esc(a.titel)}"></label><label>Datum <input class="inl" id="kaD" type="date" value="${esc(a.d)}"></label>
+  ${a.quelle==='korrektur'?'<span style="font-size:14px;color:var(--mut)">aus der Korrektur übertragen – Änderungen an korrigierten Arbeiten überschreibt die Korrektur wieder</span>':''}<span class="grow"></span>
+  <button class="b" style="color:var(--bad)" data-a="nbDlg" data-x="delKa">Löschen</button><button class="b pri big" data-a="nbMode" data-x="tab">Fertig</button></section>
+  ${kaSpiegel(a,A.filter(k=>hasArb(K,k)))}
+  <div class="nbtab" data-sc="ka">${A.filter(k=>hasArb(K,k)).map(k=>{const g=a.noten[k.id];return `<div class="karow"><b class="kn">${esc(kn(k))}</b><div class="picks2">${pick(k)}<button class="gb fe${g==='fehlt'?' on':''}" data-a="nbKaSet" data-c="${k.id}" data-x="fehlt">fehlt</button></div><span class="kv ${g==='fehlt'?'fe':''}">${g==null?'–':g}</span></div>`}).join('')}</div>`}
+ else if(mode==='zeug'){const n=A.filter(k=>(k.z||{})[h]!=null).length;
+  body=`<section class="modebar"><span class="grow" style="font-size:16px">Erst die SoMi-Halbjahresnote übernehmen, dann die Zeugnisnote. <b>Vorschlag = 50 % ${np?'Klausuren':'Arbeiten'} + 50 % SoMi.</b> Eingetragen wird nur, was du antippst.</span><span style="color:var(--mut);font-size:15px">${n} von ${A.length} eingetragen</span><button class="b pri big" data-a="nbMode" data-x="tab">Fertig</button></section>
+  <div class="nbtab" data-sc="zeug">${A.map(k=>{const hv=hjVorschlag(K,k,h),hj=(k.hj||{})[h],z=(k.z||{})[h],zv=zVorschlag(K,k,h),q=k.q||{},arb=arbAvg(K,k,h);
+   return `<div class="zrow"><b class="kn">${esc(kn(k))}${np?` <small class="bel ${k.bel==='M'?'m':''}">${k.bel||'S'}</small>`:''}</b><span class="zi">${hasArb(K,k)?`${np?'Klausuren':'Arbeiten'} Ø ${fmtAvg(arb,np)}`:(np?'mündlich':'ohne Arbeiten')}</span><span class="zi">Q${qa} ${fmtG(q[qa])} · Q${qb} ${fmtG(q[qb])}</span>
+   <button class="prop ${hj!=null?'on2':hv?'vs':'no'}" data-a="nbHjTake" data-c="${k.id}">${hj!=null?`SoMi ${hj} ✓`:hv?`SoMi ${hv.g} übernehmen`:`Q${qb} fehlt noch`}</button>
+   <button class="prop grow ${z!=null?'on':zv.g!=null?'vs':'no'}" style="text-align:left" data-a="nbZTake" data-c="${k.id}">${z!=null?`Zeugnisnote ${zP(K,z)} ✓ eingetragen`:zv.g!=null?`Vorschlag ${zP(K,zv.g)} · antippen zum Eintragen`:(hj==null?'erst SoMi übernehmen':esc(zv.txt))}</button></div>`}).join('')}</div>`}
+ else{
+  const th=[`<th class="nm">Name</th>`];if(np)th.push('<th>S/M</th>');
+  kas.forEach((a,i)=>th.push(`<th class="${i?'':'gl'}"><button class="colb" data-a="nbKaEdit" data-x="${a.id}">${esc(a.titel)}<small>${ddmm(a.d)}${a.quelle==='korrektur'?' · Korrektur':''}</small></button></th>`));
+  if(arbK&&!kas.length)th.push(`<th class="gl"><small>noch keine ${arbWort(K)}</small></th>`);
+  for(let j=0;j<nV;j++)th.push(`<th class="${j?'':'gl'}">V ${j+1}</th>`);
+  th.push(`<th class="gl">Q${qa}</th><th>Q${qb}</th><th>SoMi<small>Hj.-Note</small></th>`);
+  if(arbK)th.push(`<th class="gl">${np?'Klausuren':'Arbeiten'}<small>Ø</small></th>`);
+  th.push(`<th class="${arbK?'':'gl'}">Zeugnis<small>${h}. Hj.</small></th>`);if(h===2)th.push('<th>Zeugnis<small>1. Hj. · Ansicht</small></th>');
+  const rows=A.map((k,ri)=>{const c=[`<td class="nm">${esc(kn(k))}${langeNicht(K,k)?' <i class="alt" title="seit 6 Wochen kein SoMi-Eintrag"></i>':''}</td>`];
+   if(np)c.push(`<td><small class="bel ${k.bel==='M'?'m':''}">${k.bel||'S'}</small></td>`);
+   kas.forEach((a,i)=>c.push(hasArb(K,k)?gcell(a.noten[k.id],np,i?'':' class="gl"'):`<td class="mu${i?'':' gl'}">mündl.</td>`));
+   if(arbK&&!kas.length)c.push('<td class="gl"></td>');
+   const vs=vk(k);for(let j=0;j<nV;j++)c.push(gcell(vs[j]?vs[j].g:null,np,j?'':' class="gl"'));
+   const q=k.q||{},qc=(n,ex)=>{if(q[n]!=null)return gcell(q[n],np,ex);const v=qVorschlag(K,k,n);return v.g!=null?`<td class="pr"${ex}>${v.g} ?</td>`:gcell(null,np,ex)};c.push(qc(qa,' class="gl"'),qc(qb,''));
+   const hj=(k.hj||{})[h],hv=hjVorschlag(K,k,h);c.push(hj!=null?`<td class="st">${hj}</td>`:hv?`<td class="pr">${hv.g} ?</td>`:'<td class="mu">–</td>');
+   if(arbK)c.push(`<td class="gl av">${hasArb(K,k)?fmtAvg(arbAvg(K,k,h),np):'–'}</td>`);
+   const z=(k.z||{})[h];c.push(z!=null?`<td class="st${arbK?'':' gl'}">${zP(K,z)}</td>`:`<td class="mu${arbK?'':' gl'}">–</td>`);
+   if(h===2){const z1=(k.z||{})[1];c.push(z1!=null?`<td class="av">${zP(K,z1)}</td>`:'<td class="mu">–</td>')}
+   return `<tr class="kr" style="--rb:${regenbogen(ri,A.length)}" data-a="nbKind" data-c="${k.id}">${c.join('')}</tr>`}).join('');
+  body=`${K.namenPruefen?`<div class="info" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="grow">Vor- und Nachname wurden automatisch getrennt und nach Nachnamen sortiert. Bitte einmal prüfen.</span><button class="b" data-a="nbEdit" data-k="${K.id}">Namen prüfen</button><button class="b" data-a="nbNamenOk">Passt</button></div>`:''}${h===2?`<div class="info">2. Halbjahr (ab ${ddmm(NB.daten.hj2)}): Die Zeugnisnote aus dem 1. Halbjahr steht nur zur Ansicht; der Vorschlag fürs Sommerzeugnis kommt aus dem 2. Halbjahr.</div>`:''}
+  <div class="nbtab" data-sc="tab"><table class="nbt"><thead><tr>${th.join('')}</tr></thead><tbody>${rows}</tbody></table></div>`}
+ return `<div class="app">${head}${body}</div>`;
+}
+function nbKindView(K,k){
+ const h=ui.hj,np=isS2(K),en=K.fach==='en',A=aktiv(K),i=Math.max(0,A.indexOf(k)),n=A.length,prev=A[(i+n-1)%n],next=A[(i+1)%n],u='';
+ const right=n>1?`<button class="b" data-a="nbKind" data-c="${prev.id}" aria-label="Voriges Kind">‹ ${esc(kRuf(prev))}</button><button class="b" data-a="nbKind" data-c="${next.id}" aria-label="Nächstes Kind">${esc(kRuf(next))} ›</button>`:'';
+ const head=nbHead('nbBack','Sonstige Mitarbeit',`${esc(K.name)} · ${h}. Halbjahr ${esc(NB.daten.sj)}`,right,K.fach);
+ /* links: alle Noten */
+ let L='';
+ if(klassenArbeiten(K)){
+  if(!hasArb(K,k))L+=`<section class="box"><h2>${arbWort(K)}</h2><span style="color:var(--mut);font-size:15px">Mündlich belegt – keine Klausuren. Zeugnisnote = SoMi.</span></section>`;
+  else{const kas=K.ka.filter(a=>hjVon(a.d)===h),avg=arbAvg(K,k,h);
+   L+=`<section class="box"><h2>${arbWort(K)}</h2>${kas.map(a=>{const g=a.noten[k.id];return `<div class="li"><span class="grow">${esc(a.titel)} · ${ddmm(a.d)}${a.quelle==='korrektur'?' <small>aus Korrektur</small>':''}</span><b class="${g==='fehlt'?'fe':isBad(g,np)?'bad':''}">${g==null?'–':g}${g!=null&&g!=='fehlt'?u:''}</b></div>`}).join('')||'<span style="color:var(--mut);font-size:15px">Noch keine in diesem Halbjahr.</span>'}
+   ${avg!=null?`<div class="li sum2"><span class="grow">Durchschnitt</span><span>${fmtAvg(avg,np)}</span></div>`:''}</section>`}
+ } else L+=`<section class="box"><h2>Klassenarbeiten</h2><span style="color:var(--mut);font-size:15px">Klasse 5/6: keine Klassenarbeiten. Zeugnisnote = SoMi.</span></section>`;
+ if(en){const vs=(k.vok||[]).map((v,j)=>({v,j})).filter(x=>hjVon(x.v.d)===h);
+  L+=`<section class="box"><div style="display:flex;align-items:center;gap:8px"><h2 class="grow">Vokabeltests <small style="font-weight:400;color:var(--mut)">zählen zur SoMi</small></h2><button class="rund" data-a="nbVokOpen" aria-label="Vokabeltest eintragen">+</button></div>
+  ${vs.map((x,m)=>`<button class="li lib" data-a="nbDlg" data-x="delVok" data-i="${x.j}"><span class="grow">V ${m+1} · ${ddmm(x.v.d)}</span><b class="${isBad(x.v.g,np)?'bad':''}">${x.v.g}</b></button>`).join('')}
+  ${ui.vokOpen?`<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--soft);padding-top:8px"><span style="font-size:14px;color:var(--mut)">V ${vs.length+1} · heute – Note antippen</span><div class="gg">${NG.map(g=>`<button class="gb" data-a="nbVok" data-x="${g}">${g}</button>`).join('')}</div><button class="b" data-a="nbVokOpen">Abbrechen</button></div>`:''}</section>`}
+ const qa=2*h-1,qb=2*h,q=k.q||{};let qt=ui.qTab;if(qt!==qa&&qt!==qb)qt=qVon(heute())===qa?qa:qb;ui.qTab=qt;
+ L+=`<section class="box"><div style="display:flex;align-items:center;gap:8px"><h2 class="grow">Quartalsnoten SoMi</h2><div class="seg"><button class="${qt===qa?'on':''}" data-a="nbQTab" data-x="${qa}">Q${qa} ${fmtG(q[qa]??'offen')}</button><button class="${qt===qb?'on':''}" data-a="nbQTab" data-x="${qb}">Q${qb} ${fmtG(q[qb]??'offen')}</button></div></div>
+ <div class="gg" style="margin-top:6px">${(()=>{const qv=qVorschlag(K,k,qt);return NG.map(g=>`<button class="gb${q[qt]===g?' on':''}${qv.g===g&&q[qt]!==g?' vs v'+(nval(g)<=2.3+1e-9?'g':nval(g)<=3.3+1e-9?'y':'r'):''}" data-a="nbQ" data-x="${g}">${g}</button>`).join('')})()}</div></section>`;
+ const hv=hjVorschlag(K,k,h),hj=(k.hj||{})[h];
+ L+=`<section class="box"><h2>SoMi-Halbjahresnote</h2><span class="calc">${hv?`Mittel aus Q${qa} und Q${qb}: (${num2(nval(q[qa]))} + ${num2(nval(q[qb]))}) : 2 = ${num2(hv.raw)} → ${hv.g}${u}`:`Mittel aus Q${qa} und Q${qb} – ${q[qa]==null&&q[qb]==null?'beide fehlen':'Q'+(q[qa]==null?qa:qb)+' fehlt'} noch`}</span>
+ <button class="prop ${hj!=null?'on':hv?'vs':'no'}" data-a="nbHjTake" data-c="${k.id}">${hj!=null?`SoMi ${hj}${u} ✓ eingetragen`:hv?`Vorschlag ${hv.g}${u} · antippen`:'noch kein Vorschlag'}</button></section>`;
+ const zv=zVorschlag(K,k,h),z=(k.z||{})[h];
+ L+=`<section class="box"><h2>Zeugnisnote ${h}. Halbjahr</h2><span class="calc">${esc(zv.txt)}</span>
+ <button class="prop ${z!=null?'on':zv.g!=null?'vs':'no'}" style="${z!=null?'font-size:19px':''}" data-a="nbZTake" data-c="${k.id}">${z!=null?`Zeugnisnote ${zP(K,z)} ✓ eingetragen`:zv.g!=null?`Vorschlag ${zP(K,zv.g)} · antippen`:'noch kein Vorschlag'}</button>
+ ${h===2?`<span class="calc">1. Halbjahr: ${(k.z||{})[1]!=null?`Zeugnisnote ${zP(K,k.z[1])}`:'keine Zeugnisnote'} (nur zur Ansicht)</span>`:''}</section>`;
+ /* Mitte: heute + Verlauf */
+ const d=heute(),e=(k.somi||[]).find(x=>x.d===d)||{t:[],f:''};
+ const pill=t=>`<span class="pill" style="${bstyle(BFARBE[t])}">${esc(t)}</span>`;
+ const alle=(k.somi||[]).map((x,j)=>({x,j})).filter(o=>o.x.d!==d).sort((a,b)=>a.x.d<b.x.d?1:-1);
+ const qs=[...new Set(alle.map(o=>qVon(o.x.d)))];
+ const M=`<main class="kmid"><div style="padding:16px 18px 10px;display:flex;align-items:baseline;gap:12px"><h1 style="margin:0;font-size:30px">${esc(kv(k))}</h1>${np?`<small class="bel ${k.bel==='M'?'m':''}">${k.bel==='M'?'mündlich belegt':'schriftlich belegt'}</small>`:''}</div>
+ <section class="heute"><div style="display:flex;align-items:baseline;gap:8px"><b class="grow">Heute · ${ddmm(d)}</b><span style="font-size:13px;color:var(--mut)">wird sofort gespeichert</span></div>
+ ${e.t.length?'':'<span style="font-size:15px;color:#7A808A">Bemerkung rechts antippen (nochmal antippen = wieder raus).</span>'}
+ <div style="display:flex;flex-wrap:wrap;gap:6px">${e.t.map(t=>`<button class="pill pb" style="${bstyle(BFARBE[t])}" data-a="nbBem" data-t="${esc(t)}" aria-label="Bemerkung entfernen">${esc(t)} <b>×</b></button>`).join('')}</div>
+ <div style="display:flex;gap:8px"><input class="inl grow" id="frei" value="${esc(e.f||'')}" placeholder="Eigene Notiz (optional)" autocomplete="off"><button class="b" data-a="nbBauOpen" title="Notiz als Baustein speichern">Als Baustein</button></div></section>
+ <div class="verlauf" data-sc="verlauf">${qs.map(qq=>`<h3>${qq}. Quartal</h3>${alle.filter(o=>qVon(o.x.d)===qq).map(o=>`<button class="ve" data-a="nbDlg" data-x="delSomi" data-i="${o.j}"><span class="vd">${ddmm(o.x.d)}</span><span style="display:flex;flex-wrap:wrap;gap:5px">${o.x.t.map(pill).join('')}${o.x.f?`<span class="pill" style="${bstyle('n')}">${esc(o.x.f)}</span>`:''}</span></button>`).join('')}`).join('')||'<p style="color:var(--mut);font-size:15px">Noch keine früheren Einträge.</p>'}</div></main>`;
+ /* rechts: Bemerkungen */
+ const B=BEM[K.fach],MORE=np?B.II:B.I,keys=ui.more?['g','o','r','n']:['g','o','r'];
+ const R=`<aside class="kbem" data-sc="bem">${keys.map(c=>`<div style="display:flex;flex-direction:column;gap:7px"><span class="bh" style="color:${BC[c].fg}">${BC[c].title}</span><div style="display:flex;flex-wrap:wrap;gap:6px">${quickListe(K.fach,c).concat(ui.more?MORE[c]||[]:[]).map(t=>`<button class="bm${e.t.includes(t)?' on':''}" style="${bstyle(c)}" data-a="nbBem" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('')}
+ ${ui.more&&(()=>{const E=nbEigene(K.fach),l=E.g.concat(E.o,E.r);return l.length?`<div style="display:flex;flex-direction:column;gap:6px"><span class="bh" style="color:var(--mut)">Eigene Bausteine (× = löschen)</span><div style="display:flex;flex-wrap:wrap;gap:6px">${l.map(t=>`<button class="pill pb" style="${bstyle(BFARBE[t])}" data-a="nbEigDel" data-t="${esc(t)}">${esc(t)} <b>×</b></button>`).join('')}</div></div>`:''})()||''}
+ <button class="b" style="min-height:52px;color:var(--blue);font-weight:600" data-a="nbMore">${ui.more?'Weniger anzeigen':'Weitere Bemerkungen anzeigen'}</button></aside>`;
+ return `<div class="app">${head}<div class="kwrap"><aside class="kleft" data-sc="left">${L}</aside>${M}${R}</div></div>`;
+}
+
+/* ---------- Dialoge ---------- */
+function nbDialog(){
+ const x=ui.dlg,K=nbK(ui.edK||ui.nbK);if(!x||!NB)return '';
+ const box=(inner,wide)=>`<div class="dlg" data-a="dlgx"><div class="panel${wide?' wide':''}" data-stop="1">${inner}</div></div>`;
+ const ab=`<button class="b big grow" data-a="dlgx">Abbrechen</button>`;
+ const fe=ui.fehler?`<div class="warn">${esc(ui.fehler)}</div>`:'';
+ if(x==='baustein')return box(`<h1>Als Baustein speichern</h1><p style="margin:0">„<b>${esc(ui.bText||'')}</b>“ erscheint dann rechts bei den Bemerkungen und zählt für den Quartalsnoten-Vorschlag. Wie ist die Leistung?</p>
+  <div style="display:flex;gap:10px">${['g','o','r'].map(c=>`<button class="bm grow" style="${bstyle(c)};min-height:60px;text-align:center;font-weight:700" data-a="nbBauSave" data-x="${c}">${BC[c].title}</button>`).join('')}</div><div style="display:flex">${ab}</div>`);
+ if(x==='neu'){const f=NB.fach,st=ui.neuSt||'';
+  return box(`<h1><span class="fb" style="--fc:${FC[f]}">${FNAME[f]}</span>Klasse oder Kurs anlegen</h1>
+  <label class="fl">Name <input class="txt" id="nkName" placeholder="${f==='en'?'z. B. 5b oder Q1 GK':'z. B. 6a, 9 WP oder Q1 GK'}" autocomplete="off"></label>
+  <div class="fl">Stufe<div class="chips">${STUFEN[f].map(s=>`<button class="chip${st===s?' onc':''}" data-a="nbNeuSt" data-x="${s}">${s}</button>`).join('')}</div>${f==='inf'?'<small style="color:var(--mut);font-weight:400">Klasse 5/6 ohne Klassenarbeiten; Oberstufe mit S/M je Schüler.</small>':''}</div>${(st==='5'||st==='6')?(()=>{const og=f==='en'?'inf':'en',qs=NB.klassen.filter(K=>K.fach===og&&K.stufe===st&&aktiv(K).length);return qs.length?`<div class="fl">Namen übernehmen <span style="font-weight:400;font-size:14px;color:var(--mut)">– nur die Namen, keine Noten oder Bemerkungen</span><div class="chips">${qs.map(K=>`<button class="chip" data-a="nbUebern" data-k="${K.id}">aus ${FNAME[og]} ${esc(K.name)} (${aktiv(K).length})</button>`).join('')}</div></div>`:''})():''}
+  <label class="fl">Namen, einer pro Zeile: „Vorname Nachname“ oder „Nachname, Vorname“ <textarea id="nkListe" style="min-height:160px;overflow:auto" placeholder="Ali Demir&#10;Krüger, Ben&#10;…"></textarea></label>
+  <div class="vor" id="nkVor"></div>
+  ${fe}<div style="display:flex;gap:10px">${ab}<button class="b pri big grow" data-a="nbCreate">Anlegen</button></div>`,true)}
+ if(x==='edit'&&K){const np=isS2(K),A=aktiv(K),weg=K.kids.filter(k=>k.weg),sts=STUFEN[K.fach].filter(s=>SEK2.includes(s)===np);
+  return box(`<h1><span class="fb" style="--fc:${FC[K.fach]}">${FNAME[K.fach]}</span>${esc(K.name)} bearbeiten</h1>
+  <div class="mrow"><label class="fl grow">Name ${np?'des Kurses':'der Klasse'} <input class="inl" id="edName" value="${esc(K.name)}" autocomplete="off"></label></div>
+  <div class="fl">Stufe<div class="chips">${sts.map(s=>`<button class="chip${K.stufe===s?' onc':''}" data-a="nbEdSt" data-x="${s}">${s}</button>`).join('')}</div><small style="color:var(--mut);font-weight:400">${np?'Oberstufe (Noten 1–6; ab Q1 Zeugnisnote zusätzlich in Punkten)':'Sek I (Noten 1–6)'} – ein Wechsel zwischen Sek I und Oberstufe geht nicht, dafür einen neuen Kurs anlegen.</small></div>
+  <div style="font-weight:600">${A.length} ${np?'Schüler':'Kinder'} <span style="font-weight:400;font-size:14px;color:var(--mut)">– links Vorname, rechts Nachname; antippen zum Ändern${np?' · S = schriftlich, M = mündlich belegt':''}</span></div>
+  <div style="display:flex;flex-direction:column;gap:6px">${A.map(k=>`<div class="mrow"><input class="inl grow ed-vn" data-c="${k.id}" value="${esc(k.vn||'')}" placeholder="Vorname" aria-label="Vorname" autocomplete="off" style="flex:1 1 0"><input class="inl grow ed-nn" data-c="${k.id}" value="${esc(k.nn||'')}" placeholder="Nachname" aria-label="Nachname" autocomplete="off" style="flex:1 1 0">${np?`<button class="b" style="width:56px;font-weight:700" data-a="nbBel" data-c="${k.id}">${k.bel||'S'}</button>`:''}<button class="b" data-a="nbDlg" data-x="delKid" data-c="${k.id}" aria-label="${esc(kv(k))} entfernen">Entfernen</button></div>`).join('')}</div>
+  <label class="fl">Kinder hinzufügen (einer pro Zeile) <textarea id="nkNeu" style="min-height:80px;overflow:auto" placeholder="Vorname Nachname"></textarea></label><div class="vor" id="nkVor"></div>
+  ${weg.length?`<div class="fl">Abgegangen <span style="font-weight:400;font-size:14px;color:var(--mut)">– Noten bleiben gespeichert, erscheinen aber nirgends mehr</span></div><div class="chips">${weg.map(k=>`<button class="chip" data-a="nbZurueck" data-c="${k.id}">${esc(kn(k))} · seit ${ddmm(k.weg)} · zurückholen</button>`).join('')}</div>`:''}
+  ${fe}<div style="display:flex;gap:10px"><button class="b" style="color:var(--bad)" data-a="nbDlg" data-x="delKlasse">${np?'Kurs':'Klasse'} löschen …</button><span class="grow"></span><button class="b pri big" data-a="nbEditOk">Fertig</button></div>`,true)}
+ if(x==='delKid'&&K){const k=K.kids.find(k=>k.id===ui.delC);if(!k)return '';
+  return box(`<h1>${esc(kv(k))} entfernen?</h1>
+  <button class="b big" data-a="nbWeg" style="justify-content:flex-start;height:auto;padding:12px 18px;flex-direction:column;align-items:flex-start;gap:2px"><b>Abgegangen / Kurs gewechselt</b><span style="font-size:15px;color:var(--mut);white-space:normal;text-align:left">Verschwindet aus Tabelle und Korrektur. Alle Noten und Bemerkungen bleiben gespeichert und lassen sich zurückholen.</span></button>
+  <button class="b big" data-a="nbDelKid" style="justify-content:flex-start;height:auto;padding:12px 18px;flex-direction:column;align-items:flex-start;gap:2px;color:var(--bad)"><b>Ganz löschen</b><span style="font-size:15px;white-space:normal;text-align:left">Nur wenn ${esc(kRuf(k))} versehentlich angelegt wurde: Alle Noten und Bemerkungen werden gelöscht.</span></button>
+  <button class="b big" data-a="nbDlg" data-x="edit">Abbrechen</button>`)}
+ if(x==='delKlasse'&&K)return box(`<h1>${esc(K.name)} löschen?</h1><p style="margin:0">Das ganze Notenbuch ${esc(K.name)} mit allen Noten und Bemerkungen wird von diesem iPad gelöscht. (Ältere Mac-Sicherungen bleiben erhalten.)</p><div style="display:flex;gap:10px"><button class="b big grow" data-a="nbDlg" data-x="edit">Abbrechen</button><button class="b big grow rot" data-a="nbDelKlasse">Löschen</button></div>`);
+ if(x==='delKa'&&K){const a=K.ka.find(a=>a.id===ui.kaId);if(!a)return '';return box(`<h1>${esc(a.titel)} löschen?</h1><p style="margin:0">Alle Noten dieser ${arbEin(K)} werden aus dem Notenbuch gelöscht.${a.quelle==='korrektur'&&S&&S.id===a.id?' Achtung: Die Korrektur läuft noch und trägt die Noten beim nächsten Speichern wieder ein.':''}</p><div style="display:flex;gap:10px"><button class="b big grow" data-a="dlgx">Abbrechen</button><button class="b big grow rot" data-a="nbDelKa">Löschen</button></div>`)}
+ if((x==='delSomi'||x==='delVok')&&K){const k=K.kids.find(k=>k.id===ui.nbKid),arr=k&&(x==='delSomi'?k.somi:k.vok),e=arr&&arr[ui.delI];if(!e)return '';
+  return box(`<h1>${x==='delSomi'?'Eintrag':'Vokabeltest'} vom ${ddmm(e.d)} löschen?</h1><p style="margin:0">${x==='delSomi'?esc(e.t.concat(e.f?[e.f]:[]).join(' · ')):'Note '+esc(e.g)}</p><div style="display:flex;gap:10px">${ab}<button class="b big grow rot" data-a="nbDelEntry">Löschen</button></div>`)}
+ if(x==='link'&&S){const ks=NB.klassen.filter(k=>k.fach==='en'&&!isS2(k)),n=S.st.filter(s=>s.name.trim()).length;
+  return box(`<h1>Klassenliste aus ${esc(EWH.kurz)} anlegen</h1><p style="margin:0">Aus den ${n} Namen dieser Korrektur entsteht eine Klassenliste (nach Nachnamen sortiert). Die fertigen Noten werden übertragen. Prüfe danach die Namen unter „✎ Klasse bearbeiten“.</p>
+  <label class="fl">Name der Klasse <input class="txt" id="lkName" placeholder="z. B. 5b" autocomplete="off"></label>
+  ${fe}
+  <div style="display:flex;gap:10px">${ab}<button class="b pri big grow" data-a="nbLinkNeu">Klasse anlegen</button></div>
+  ${ks.length?`<span class="k">… oder zu einer vorhandenen Klasse (gleiche Namen werden zugeordnet, neue ergänzt)</span><div class="chips">${ks.map(k=>`<button class="chip" data-a="nbLinkTo" data-k="${k.id}">${esc(k.name)}</button>`).join('')}</div>`:''}`)}
+ if(x==='busy')return box(`<h1>Es läuft noch eine Korrektur</h1><p style="margin:0">${esc(EWH.titel)} ist noch offen. Erst fertig korrigieren, die EWHs auf dem Mac speichern und dann „Korrektur abschließen“ wählen.</p><div style="display:flex;gap:10px">${ab}<button class="b pri big grow" data-a="nbKa">Zur laufenden Korrektur</button></div>`);
+ if(x==='menuK'&&K)return box(`<h1>${esc(K.name)}</h1>
+  ${klassenArbeiten(K)?`<button class="b big" data-a="nbKaNeu">+ ${isS2(K)?'Klausur':'Klassenarbeit'} eintragen (nur Noten)</button>`:''}
+  <button class="b big" data-a="nbEdit" data-k="${K.id}">✎ Klasse bearbeiten</button>
+  <button class="b big" data-a="nbNotenPdf">📄 Notenübersicht als PDF (${ui.hj}. Halbjahr)</button>
+  <button class="b big" data-a="nbDlg" data-x="pdfs">EWH-PDFs vom Mac holen …</button>
+  <button class="b pri big" data-a="dlgx">Schließen</button>`);
+ if(x==='npdf'&&K){const P=ui.npdf||{};
+  return box(`<h1>Notenübersicht ${esc(K.name)}</h1>
+  ${P.busy?'<span style="color:var(--mut)">Der Mac erstellt die PDF …</span>':P.fehler?`<div class="warn">${esc(P.fehler)}</div>`:
+   `<p style="margin:0">Antippen und unter „Dateien“ sichern. Auf dem Mac bleibt keine Kopie.</p><a class="b pri big" style="text-decoration:none;text-align:center" href="${P.url}" download="${esc(P.name)}">📄 ${esc(P.name)}</a>`}
+  <button class="b big" data-a="dlgx">Schließen</button>`)}
+ if(x==='pdfs'){const L=ui.pdfL;
+  const liste=L==null?'<span style="color:var(--mut)">Frage den Mac …</span>':L.fehler?`<div class="warn">${esc(L.fehler)}</div>`:!L.length?'<span style="color:var(--mut)">Auf dem Mac liegen noch keine gespeicherten Korrekturen.</span>':
+   `<div style="display:flex;flex-direction:column;gap:10px;max-height:58vh;overflow:auto">${L.map(e=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px"><span><b>${esc(e.zeit)}</b> · ${esc(e.titel)}${e.klasse?' · '+esc(e.klasse):''} · ${e.fertig} von ${e.gesamt} fertig</span><div style="display:flex;gap:8px;flex-wrap:wrap">${e.ewh?`<a class="b pri" style="text-decoration:none" href="/pdf/${encodeURIComponent(e.ordner)}/EWH" download>Erwartungshorizonte</a>`:''}${e.tipps?`<a class="b" style="text-decoration:none" href="/pdf/${encodeURIComponent(e.ordner)}/Tipps" download>Tipp-Karten</a>`:''}<a class="b" style="text-decoration:none" href="/pdf/${encodeURIComponent(e.ordner)}/Uebersicht" download>Übersicht</a></div></div>`).join('')}</div>`;
+  return box(`<h1>EWH-PDFs vom Mac</h1><p style="margin:0">Jedes Mal „Auf dem Mac speichern“ ergibt einen Eintrag – der oberste ist der neueste. Antippen, dann „Laden“: die Datei landet im Download-Ordner unter „Dateien“.</p>${liste}<button class="b pri big" data-a="dlgx">Schließen</button>`,true)}
+ if(x==='menuNb')return box(`<h1>Mehr</h1>
+  <button class="b big" data-a="nbDlg" data-x="pdfs">EWH-PDFs vom Mac holen …</button>
+  <button class="b big" data-a="nbDlg" data-x="sicherung">Sicherung: Status, Code …</button>
+  <button class="b big" data-a="nbDlg" data-x="laden">Sicherung zurückholen …</button>
+  <button class="b big" data-a="nbDlg" data-x="sich">Sicherung zusätzlich als Datei (USB-Stick) …</button>
+  <button class="b big" data-a="nbDlg" data-x="daten">Schuljahr: Quartale und Halbjahr …</button>
+  <button class="b pri big" data-a="dlgx">Schließen</button>`);
+ if(x==='daten'){const D=NB.daten;
+  return box(`<h1>Schuljahr</h1><label class="fl">Schuljahr <input class="inl" id="dSj" value="${esc(D.sj)}"></label>
+  <label class="fl">2. Quartal ab <input class="inl" id="dQ2" type="date" value="${esc(D.q2)}"></label><label class="fl">2. Halbjahr ab <input class="inl" id="dHj2" type="date" value="${esc(D.hj2)}"></label><label class="fl">4. Quartal ab <input class="inl" id="dQ4" type="date" value="${esc(D.q4)}"></label>
+  <span style="font-size:14px;color:var(--mut)">Nach diesen Daten ordnet die App Einträge und Arbeiten den Quartalen und Halbjahren zu.</span><div style="display:flex;gap:10px">${ab}<button class="b pri big grow" data-a="nbDatenOk">Übernehmen</button></div>`)}
+ if(x==='pw'){const neu=pinNeu(),alt=NB.pw&&!NB.pw.pin&&!ui.pwNeu,zw=neu&&ui.pin1;
+  const pad=`<div class="pinD">${[0,1,2,3].map(i=>`<i class="${(ui.pin||'').length>i?'f':''}"></i>`).join('')}</div>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(z=>`<button data-a="nbPinZ" data-x="${z}">${z}</button>`).join('')}<span></span><button data-a="nbPinZ" data-x="0">0</button><button class="lr" data-a="nbPinDel" aria-label="Löschen">⌫</button></div>`;
+  const busy=ui.busy?'<p style="margin:0;text-align:center;color:var(--mut)">Einen Moment …</p>':'';
+  if(neu)return box(`<h1>${zw?'Code wiederholen':alt?'Neu: 4-stelliger Code':NB.pw?'Neuen Code festlegen':'Automatische Sicherung auf dem Mac'}</h1>
+  ${zw?'':`<p style="margin:0">${alt?'Statt des Passworts gibt es jetzt einen <b>4-stelligen Zahlencode</b>. Ältere Sicherungen öffnest du weiterhin mit dem alten Passwort.':NB.pw?'Ältere Sicherungen öffnest du weiterhin mit dem <b>alten</b> Code.':'Nach jeder Änderung schickt das iPad eine <b>verschlüsselte</b> Kopie von Notenbuch und Korrektur an den Mac.'}</p>
+  <div class="warn">Ohne diesen Code kann niemand die Sicherung öffnen – <b>auch du nicht</b>. Bitte merken oder sicher notieren (nicht auf dem iPad).</div>`}
+  ${fe}${pad}${busy}<div style="display:flex;gap:10px"><button class="b big grow" data-a="dlgx">Später</button></div>`);
+  return box(`<h1>Code eingeben</h1><p style="margin:0">Für die verschlüsselte Sicherung auf dem Mac – einmal pro App-Start.</p>
+  ${fe}${pad}${busy}<div style="display:flex;gap:10px"><button class="b big grow" data-a="dlgx">Später</button><button class="b big grow" data-a="nbPwNeu">Code vergessen? Neu festlegen</button></div>`)}
+ if(x==='sicherung'){const st=MACST;
+  return box(`<h1>Sicherung</h1>
+  <div class="ck"><i>${KEY?'✓':'⚠'}</i><span>${KEY?'Automatische Sicherung auf dem Mac ist <b>an</b> (verschlüsselt).':'Automatische Sicherung ist <b>aus</b>, bis du den Code eingibst.'}</span></div>
+  <div class="ck"><i>${st.t?'✓':'–'}</i><span>Letzte Kopie auf dem Mac: <b>${st.t?wann(st.t):'noch keine'}</b>${st.fehler?` <span style="color:var(--bad)">· gerade nicht erreichbar (läuft der Mac im selben WLAN?)</span>`:''}<br><small style="color:var(--mut)">Ordner Ergebnisse/Sicherung/Notenbuch – eine Datei pro Tag, ältere bleiben erhalten.</small></span></div>
+  <div class="ck"><i>!</i><span>Der Mac selbst hat noch keine zweite Kopie (z. B. Time Machine). Fällt er aus, sind auch die Sicherungen weg.</span></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">${KEY?`<button class="b big grow" data-a="nbJetzt">Jetzt sichern</button><button class="b big grow" data-a="nbPwNeu">Code ändern …</button>`:`<button class="b pri big grow" data-a="nbDlg" data-x="pw">Code eingeben</button>`}<button class="b pri big grow" data-a="dlgx">Schließen</button></div>`)}
+ if(x==='sich'){
+  if(ui.sichUrl)return box(`<h1>Datei ist fertig</h1><p style="margin:0">Jetzt antippen und in „Dateien“ ablegen – am besten auf einem USB-Stick, damit eine Kopie außerhalb des iPads liegt. Die Datei ist mit deinem Code verschlüsselt.</p><a class="b pri big" href="${ui.sichUrl}" download="${ui.sichName}" data-a="nbSichGeladen">${esc(ui.sichName)} sichern</a><button class="b big" data-a="dlgx">Schließen</button>`);
+  return box(`<h1>Sicherung als Datei</h1><p style="margin:0">Notenbuch${S?' und laufende Korrektur':''} werden verschlüsselt als Datei gespeichert – zusätzlich zur automatischen Mac-Sicherung.</p>
+  ${KEY?'<span class="k">Es wird dein Sicherungs-Code benutzt.</span>':'<button class="b pri big" data-a="nbPinDann" data-n="sich">Erst den Code eingeben</button>'}
+  ${fe}<div style="display:flex;gap:10px">${ab}<button class="b pri big grow" data-a="nbSich"${ui.busy?' disabled':''}>${ui.busy?'Verschlüssele …':'Verschlüsseln'}</button></div>`)}
+ if(x==='laden'){const L=NBLISTE,w=ui.ladeQ||(L.length?'mac':'datei');
+  return box(`<h1>Sicherung zurückholen</h1><p style="margin:0">Ersetzt das Notenbuch auf diesem iPad durch die Sicherung.${S?' Die laufende Korrektur bleibt.':' Eine mitgesicherte Korrektur wird auch wiederhergestellt.'}</p>
+  <div class="seg" role="group" aria-label="Quelle"><button class="${w==='mac'?'on':''}" data-a="nbLadeQ" data-x="mac">Vom Mac</button><button class="${w==='datei'?'on':''}" data-a="nbLadeQ" data-x="datei">Datei (USB-Stick, Dateien)</button></div>
+  ${w==='mac'?(SCHULE?'<button class="b big" data-a="macHolen">Sicherungen auf dem Mac öffnen …</button><span style="font-size:14px;color:var(--mut)">Nur im Heim-WLAN. Im Fenster vom Mac die oberste Sicherung laden, dann hier „Datei“ wählen.</span>':L.length?`<div class="chips">${L.slice(0,8).map((b,i)=>`<button class="chip${(ui.ladeI||0)===i?' onc':''}" data-a="nbLadeI" data-x="${i}">${esc(b.zeit)}</button>`).join('')}</div>`:'<span class="warn">Keine Sicherung auf dem Mac gefunden (oder der Mac ist nicht erreichbar).</span>'):`<label class="fl">Datei <input id="sf" type="file" style="font-size:16px"></label>`}
+  <label class="fl">Code (bei älteren Sicherungen: altes Passwort) <input class="inl" id="pwL" type="password" autocomplete="off"></label>
+  ${fe}<div style="display:flex;gap:10px">${ab}<button class="b pri big grow" data-a="nbLaden"${ui.busy?' disabled':''}>${ui.busy?'Entschlüssele …':'Zurückholen'}</button></div>`)}
+ return '';
+}
+const arbEin=K=>isS2(K)?'Klausur':'Arbeit';
+
+/* ---------- Aktionen ---------- */
+function nbKidCur(){const K=nbK(ui.nbK);return K&&K.kids.find(k=>k.id===ui.nbKid)}
+function nbNamen(t){const seen=new Set();return String(t||'').split(/\n/).map(teile).filter(x=>{if(!x)return false;const key=(x.vn+'|'+x.nn).toLowerCase();if(seen.has(key))return false;seen.add(key);return true})}
+const vorschau=t=>{const l=nbNamen(t);return l.length?`<span>So wird eingetragen (Vorname Nachname):</span>${l.map(x=>`<b>${esc(x.nn?x.vn+' '+x.nn:x.vn+' (kein Nachname?)')}</b>`).join('')}`:''};
+function nbAct(a,d){
+ const K=nbK(ui.nbK),KE=nbK(ui.edK||ui.nbK),k=nbKidCur(),h=ui.hj,vor=JSON.stringify(NB),dirty=msg=>{nbUndoPush(vor,typeof msg==='string'?msg:null);nbSave();render()};
+ const kidC=()=>K&&K.kids.find(x=>x.id===d.c),kidE=()=>KE&&KE.kids.find(x=>x.id===d.c);
+ switch(a){
+ case 'nbHome':ui.nbK=null;ui.nbKid=null;ui.km='tab';ui.qTab=null;break;
+ case 'nbUndo':{const v=NBUNDO.pop();if(!v)return;const pw=NB.pw;NB=JSON.parse(v);NB.pw=pw;eigReg();ui.undoBis=0;nbSave();render();return}
+ case 'nbMulti':ui.km='bem';ui.msel=[];ui.more=false;break;
+ case 'nbMSel':{const s=new Set(ui.msel||[]);d.c==='alle'?aktiv(K).forEach(x=>s.add(x.id)):d.c==='keine'?s.clear():s.has(d.c)?s.delete(d.c):s.add(d.c);ui.msel=[...s];break}
+ case 'nbBemM':{const t=d.t,dd=heute(),ks=aktiv(K).filter(x=>(ui.msel||[]).includes(x.id));if(!ks.length){return}
+  const hat=x=>(x.somi||[]).some(e=>e.d===dd&&e.t.includes(t)),alle=ks.every(hat);
+  ks.forEach(x=>{const arr=x.somi=x.somi||[];let e=arr.find(y=>y.d===dd);if(alle){if(e){e.t=e.t.filter(y=>y!==t);if(!e.t.length&&!e.f)x.somi=arr.filter(y=>y!==e)}return}
+   if(!e){e={d:dd,t:[],f:''};arr.push(e)}if(!e.t.includes(t))e.t.push(t)});
+  if(!alle)bemZaehlen(t);return dirty(`„${t}“ ${alle?'entfernt bei':'eingetragen für'} ${ks.length} ${ks.length===1?'Kind':'Kinder'}`)}
+ case 'nbBauOpen':{const fr=$('#frei');ui.bText=fr?fr.value.trim():'';if(!ui.bText)return;ui.dlg='baustein';break}
+ case 'nbBauSave':{const t=ui.bText,E=nbEigene(K.fach);if(!t)return;if(!Object.values(BEM[K.fach]).some(M=>Object.values(M).some(L=>L.includes(t)))&&!E.g.concat(E.o,E.r).includes(t))E[d.x].push(t);if(!BFARBE[t])BFARBE[t]=d.x;
+  const dd=heute(),arr=k.somi=k.somi||[];let e=arr.find(x=>x.d===dd);if(!e){e={d:dd,t:[],f:''};arr.push(e)}if(!e.t.includes(t))e.t.push(t);if(e.f===t)e.f='';ui.dlg=null;bemZaehlen(t);return dirty('Baustein gespeichert')}
+ case 'nbEigDel':{const E=nbEigene(K.fach);Object.keys(E).forEach(c=>E[c]=E[c].filter(x=>x!==d.t));return dirty('Baustein gelöscht')}
+ case 'nbBack':ui.nbKid=null;ui.vokOpen=false;break;
+ case 'nbFach':NB.fach=d.x;nbSave();break;
+ case 'nbOpen':ui.nbK=d.k;ui.nbKid=null;ui.km='tab';ui.hj=hjVon(heute());ui.qTab=null;break;
+ case 'nbKind':ui.nbKid=d.c;ui.vokOpen=false;ui.qTab=null;break;
+ case 'nbHj':ui.hj=+d.x;if(ui.km==='ka')ui.km='tab';break;
+ case 'nbMode':ui.km=d.x;break;
+ case 'nbMore':ui.more=!ui.more;break;
+ case 'nbDlg':if(ui.dlg==='edit'&&KE)nbEdLesen(KE);ui.dlg=d.x;ui.fehler='';if(d.c)ui.delC=d.c;if(d.i!=null)ui.delI=+d.i;if(d.x==='neu')ui.neuSt='';
+  if(d.x==='laden'){ui.ladeQ=null;ui.ladeI=0;ladeNbListe()}if(d.x==='pdfs'){ui.pdfL=null;ladePdfListe()}if(d.x==='pw')ui.pwNeu=false;break;
+ case 'nbEdit':ui.edK=d.k;ui.dlg='edit';ui.fehler='';break;
+ case 'nbEdSt':nbEdLesen(KE);KE.stufe=d.x;return dirty();
+ case 'nbEditOk':{nbEdLesen(KE);nbNamen($('#nkNeu').value).forEach(t=>KE.kids.push(kNeu(t,isS2(KE))));kSort(KE);KE.namenPruefen=false;ui.dlg=null;ui.edK=null;return dirty()}
+ case 'nbWeg':{const x=KE&&KE.kids.find(x=>x.id===ui.delC);if(x)x.weg=heute();ui.dlg='edit';return dirty()}
+ case 'nbZurueck':{nbEdLesen(KE);const x=kidE();if(x)delete x.weg;return dirty()}
+ case 'nbNamenOk':K.namenPruefen=false;return dirty();
+ case 'nbPw':return;
+ case 'nbPinZ':{if(ui.busy||(ui.pin||'').length>=4)return;ui.pin=(ui.pin||'')+d.x;if(ui.pin.length===4){render();setTimeout(pinFertig,120);return}break}
+ case 'nbPinDel':ui.pin=(ui.pin||'').slice(0,-1);break;
+ case 'nbPinDann':ui.nachPin={a:'nbDlg',d:{x:d.n}};ui.dlg='pw';ui.pin='';ui.pin1='';ui.fehler='';break;
+ case 'nbJetzt':if(SCHULE){macSend();render();return}macNb(0);if(ui.dlg==='fertig')render();return;
+ case 'nbPwFertig':ui.pwZurueck='fertig';ui.dlg='pw';ui.pwNeu=false;ui.fehler='';break;
+ case 'nbLadeQ':ui.ladeQ=d.x;break;
+ case 'nbLadeI':ui.ladeI=+d.x;break;
+ case 'nbNotenPdf':if(K)notenPdf(K);return;
+ case 'nbUebern':{const Q=nbK(d.k);if(!Q)break;const n=$('#nkName');ui.keep={n:(n&&n.value.trim())||Q.name,l:aktiv(Q).map(k=>k.nn?`${k.nn}, ${k.vn}`:k.vn).join('\n')};break}
+ case 'nbNeuSt':ui.neuSt=d.x;{const n=$('#nkName'),l=$('#nkListe');ui.keep={n:n&&n.value,l:l&&l.value}}break;
+ case 'nbCreate':{const name=$('#nkName').value.trim(),kids=nbNamen($('#nkListe').value);
+  if(!name||!ui.neuSt){ui.fehler='Bitte Name und Stufe angeben.';ui.keep={n:name,l:$('#nkListe').value};break}
+  const neu={id:uid(),name,fach:NB.fach,stufe:ui.neuSt,erstellt:heute(),kids:[],ka:[]};
+  neu.kids=kids.map(t=>kNeu(t,isS2(neu)));kSort(neu);NB.klassen.push(neu);ui.dlg=null;ui.nbK=neu.id;ui.km='tab';ui.hj=hjVon(heute());return dirty()}
+ case 'nbBel':{nbEdLesen(KE);const x=kidE();if(x)x.bel=x.bel==='M'?'S':'M';return dirty()}
+ case 'nbDelKid':{KE.kids=KE.kids.filter(x=>x.id!==ui.delC);KE.ka.forEach(a=>delete a.noten[ui.delC]);ui.dlg='edit';return dirty()}
+ case 'nbDelKlasse':NB.klassen=NB.klassen.filter(x=>x!==KE);if(S&&S.klasse===KE.id)S.klasse=null;ui.nbK=null;ui.nbKid=null;ui.dlg=null;ui.edK=null;return dirty();
+ case 'nbKaNeu':{ui.dlg=null;const a={id:uid(),titel:`${isS2(K)?'Klausur':'KA'} ${K.ka.filter(x=>hjVon(x.d)===h).length+1}`,d:h===hjVon(heute())?heute():(h===1?NB.daten.q2:NB.daten.hj2),quelle:'hand',noten:{}};K.ka.push(a);K.ka.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);ui.kaId=a.id;ui.km='ka';return dirty()}
+ case 'nbKaEdit':ui.kaId=d.x;ui.km='ka';break;
+ case 'nbKaSet':case 'nbKaTend':{const A=K.ka.find(x=>x.id===ui.kaId);if(!A)return;const g=A.noten[d.c];let v;
+  if(a==='nbKaTend'){if(!g||g==='fehlt'||g==='6')return;const b=g[0];if(d.x==='+'&&b==='1'&&g==='1+')v='1';else v=g.length>1&&g[1]===d.x?b:b+d.x}
+  else v=d.x;
+  if(g===v)delete A.noten[d.c];else A.noten[d.c]=v;return dirty()}
+ case 'nbDelKa':K.ka=K.ka.filter(x=>x.id!==ui.kaId);ui.km='tab';ui.dlg=null;return dirty();
+ case 'nbVokOpen':ui.vokOpen=!ui.vokOpen;break;
+ case 'nbVok':{(k.vok=k.vok||[]).push({d:heute(),g:d.x});ui.vokOpen=false;return dirty()}
+ case 'nbQTab':ui.qTab=+d.x;break;
+ case 'nbQ':{const q=k.q=k.q||{},v=d.x;q[ui.qTab]=q[ui.qTab]===v?null:v;if(k.hj)delete k.hj[h];if(k.z)delete k.z[h];return dirty()}
+ case 'nbHjTake':{const x=kidC();if(!x)return;x.hj=x.hj||{};if(x.hj[h]!=null){delete x.hj[h];if(x.z)delete x.z[h]}else{const v=hjVorschlag(K,x,h);if(!v)return;x.hj[h]=v.g}return dirty()}
+ case 'nbZTake':{const x=kidC();if(!x)return;x.z=x.z||{};if(x.z[h]!=null)delete x.z[h];else{const v=zVorschlag(K,x,h);if(v.g==null)return;x.z[h]=v.g}return dirty()}
+ case 'nbBem':{const t=d.t,dd=heute(),arr=k.somi=k.somi||[];let e=arr.find(x=>x.d===dd);if(!e){e={d:dd,t:[],f:''};arr.push(e)}
+  const fr=$('#frei');if(fr)e.f=fr.value.trim();
+  const neu=!e.t.includes(t);e.t=neu?e.t.concat([t]):e.t.filter(x=>x!==t);if(neu)bemZaehlen(t);if(!e.t.length&&!e.f)k.somi=arr.filter(x=>x!==e);return dirty()}
+ case 'nbDelEntry':{if(ui.dlg==='delSomi')k.somi.splice(ui.delI,1);else k.vok.splice(ui.delI,1);ui.dlg=null;return dirty()}
+ case 'nbKa':VIEW='ka';ui.dlg=null;break;
+ case 'nbKorr':if(S){if(S.klasse===d.k){VIEW='ka';break}ui.dlg='busy';break}ui.kaK=d.k;ui.krank=[];VIEW='ka';break;
+ case 'nbLinkNeu':{const name=$('#lkName').value.trim();if(!name){ui.fehler='Bitte einen Namen für die Klasse eingeben.';break}
+  const neu={id:uid(),name,fach:'en',stufe:'5',erstellt:isoVon(+S.id),kids:nbNamen(S.st.map(s=>s.name).join('\n')).map(t=>kNeu(t,false)),ka:[]};kSort(neu);NB.klassen.push(neu);nbLink(neu);ui.dlg=null;ui.nbK=neu.id;ui.km='tab';ui.hj=hjVon(heute());return dirty()}
+ case 'nbLinkTo':{const T=nbK(d.k);if(!T)return;S.st.forEach(s=>{const n=s.name.replace(/\s+/g,' ').trim();if(n&&!T.kids.some(x=>x.n.toLowerCase()===n.toLowerCase()))T.kids.push(kNeu(teile(n),false))});kSort(T);nbLink(T);ui.dlg=null;ui.nbK=T.id;ui.km='tab';ui.hj=hjVon(heute());return dirty()}
+ case 'nbDatenOk':{const D=NB.daten,v=s=>$(s).value;if(!(v('#dQ2')<v('#dHj2')&&v('#dHj2')<v('#dQ4'))){alert('Reihenfolge prüfen: 2. Quartal < 2. Halbjahr < 4. Quartal');return}D.sj=v('#dSj').trim()||D.sj;D.q2=v('#dQ2');D.hj2=v('#dHj2');D.q4=v('#dQ4');ui.dlg=null;return dirty()}
+ case 'nbPwNeu':ui.pwNeu=true;ui.dlg='pw';ui.fehler='';ui.pin='';ui.pin1='';break;
+ case 'nbSich':nbSichern();return;
+ case 'nbSichGeladen':setTimeout(()=>{NB.gesichert=Date.now()+1000;nbSave()},300);return;
+ case 'nbLaden':nbLaden();return;
+ default:return;
+ }
+ render();
+}
+function nbEdLesen(K){if(!K)return;const nm=$('#edName');if(nm&&nm.value.trim())K.name=nm.value.trim();
+ document.querySelectorAll('.ed-nn').forEach(el=>{const x=K.kids.find(k=>k.id===el.dataset.c),v=document.querySelector(`.ed-vn[data-c="${el.dataset.c}"]`),cl=s=>String(s||'').replace(/\s+/g,' ').trim();
+  if(!x)return;const nn=cl(el.value),vn=cl(v&&v.value);if(nn||vn)kSetz(x,vn,nn)})}
+function nbLink(K){S.klasse=K.id;S.krank=[];S.st.forEach(s=>{const n=s.name.replace(/\s+/g,' ').trim().toLowerCase(),x=n&&K.kids.find(k=>k.n.toLowerCase()===n);if(x)s.kid=x.id});save()}
+function nbAfterRender(){
+ const fr=$('#frei');if(fr)fr.oninput=()=>{clearTimeout(fr._t);fr._t=setTimeout(()=>{const k=nbKidCur();if(!k)return;const dd=heute(),arr=k.somi=k.somi||[];let e=arr.find(x=>x.d===dd);const v=fr.value.trim();
+  if(!e){if(!v)return;e={d:dd,t:[],f:''};arr.push(e)}e.f=v;if(!e.t.length&&!e.f)k.somi=arr.filter(x=>x!==e);nbSave()},500)};
+ const kt=$('#kaT'),kd=$('#kaD');const A=()=>{const K=nbK(ui.nbK);return K&&K.ka.find(x=>x.id===ui.kaId)};
+ if(kt)kt.onchange=()=>{const a=A();if(a&&kt.value.trim()){a.titel=kt.value.trim();nbSave()}};
+ if(kd)kd.onchange=()=>{const a=A(),K=nbK(ui.nbK);if(a&&kd.value){a.d=kd.value;K.ka.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);nbSave();if(hjVon(a.d)!==ui.hj){ui.hj=hjVon(a.d)}render()}};
+ const ta=$('#nkListe')||$('#nkNeu'),vo=$('#nkVor');if(ta&&vo){const f=()=>{vo.innerHTML=vorschau(ta.value)};ta.oninput=f;setTimeout(f,0)}
+ if(ui.keep){const n=$('#nkName'),l=$('#nkListe');if(n&&ui.keep.n)n.value=ui.keep.n;if(l&&ui.keep.l)l.value=ui.keep.l;ui.keep=null}
+}
+
+/* ---------- Verschlüsselte Sicherung (AES-256-CTR + HMAC-SHA256, Schlüssel per PBKDF2; reines JS, weil http:// kein crypto.subtle hat) ---------- */
+const NBC=(()=>{
+ const KK=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+ const IV=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+ function comp(H,W,b,o){for(let i=0;i<16;i++)W[i]=b[o+4*i]<<24|b[o+4*i+1]<<16|b[o+4*i+2]<<8|b[o+4*i+3];
+  for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10))|0}
+  let a=H[0],c1=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+  for(let i=0;i<64;i++){const t1=h+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+KK[i]+W[i]|0,t2=((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&c1)^(a&c)^(c1&c))|0;h=g;g=f;f=e;e=d+t1|0;d=c;c=c1;c1=a;a=t1+t2|0}
+  H[0]+=a;H[1]+=c1;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h}
+ function out(H){const r=new Uint8Array(32),v=new DataView(r.buffer);for(let i=0;i<8;i++)v.setUint32(4*i,H[i]);return r}
+ function run(H0,m,pre,W){const H=new Uint32Array(H0),l=m.length,n=((l+9+63)>>6)<<6,b=new Uint8Array(n);b.set(m);b[l]=0x80;const v=new DataView(b.buffer),bits=(pre+l)*8;v.setUint32(n-4,bits>>>0);v.setUint32(n-8,Math.floor(bits/4294967296));for(let o=0;o<n;o+=64)comp(H,W,b,o);return out(H)}
+ const sha256=m=>run(IV,m,0,new Uint32Array(64));
+ function hstate(key){if(key.length>64)key=sha256(key);const ip=new Uint8Array(64),op=new Uint8Array(64);for(let i=0;i<64;i++){ip[i]=(key[i]||0)^0x36;op[i]=(key[i]||0)^0x5c}const W=new Uint32Array(64),Hi=new Uint32Array(IV),Ho=new Uint32Array(IV);comp(Hi,W,ip,0);comp(Ho,W,op,0);return {Hi,Ho,W}}
+ const hm=(s,m)=>run(s.Ho,run(s.Hi,m,64,s.W),64,s.W);
+ const hmac=(k,m)=>hm(hstate(k),m);
+ function pbkdf2(pw,salt,it,len){const s=hstate(pw),r=new Uint8Array(len);for(let bl=1;(bl-1)*32<len;bl++){const m=new Uint8Array(salt.length+4);m.set(salt);new DataView(m.buffer).setUint32(salt.length,bl);let u=hm(s,m);const t=u.slice();for(let i=1;i<it;i++){u=hm(s,u);for(let j=0;j<32;j++)t[j]^=u[j]}r.set(t.subarray(0,Math.min(32,len-(bl-1)*32)),(bl-1)*32)}return r}
+ const SB=new Uint8Array(256);{const R=(x,s)=>((x<<s)|(x>>>(8-s)))&255;let p=1,q=1;do{p=(p^(p<<1)^(p&0x80?0x1b:0))&255;q=(q^(q<<1))&255;q=(q^(q<<2))&255;q=(q^(q<<4))&255;if(q&0x80)q^=0x09;SB[p]=(q^R(q,1)^R(q,2)^R(q,3)^R(q,4)^0x63)&255}while(p!==1);SB[0]=0x63}
+ const xt=x=>((x<<1)^(x&0x80?0x11b:0))&255;
+ function expand(key){const w=new Uint8Array(240);w.set(key);let rc=1;for(let i=32;i<240;i+=4){let t=[w[i-4],w[i-3],w[i-2],w[i-1]];if(i%32===0){t=[SB[t[1]]^rc,SB[t[2]],SB[t[3]],SB[t[0]]];rc=xt(rc)}else if(i%32===16)t=t.map(x=>SB[x]);for(let j=0;j<4;j++)w[i+j]=w[i-32+j]^t[j]}return w}
+ function enc(w,inp){const s=new Uint8Array(inp),t=new Uint8Array(16);const ark=o=>{for(let i=0;i<16;i++)s[i]^=w[o+i]};
+  const subShift=()=>{for(let c=0;c<4;c++)for(let r=0;r<4;r++)t[c*4+r]=SB[s[((c+r)&3)*4+r]];s.set(t)};
+  const mix=()=>{for(let c=0;c<16;c+=4){const a0=s[c],a1=s[c+1],a2=s[c+2],a3=s[c+3];s[c]=xt(a0)^xt(a1)^a1^a2^a3;s[c+1]=a0^xt(a1)^xt(a2)^a2^a3;s[c+2]=a0^a1^xt(a2)^xt(a3)^a3;s[c+3]=xt(a0)^a0^a1^a2^xt(a3)}};
+  ark(0);for(let r=1;r<14;r++){subShift();mix();ark(r*16)}subShift();ark(224);return s}
+ function ctr(key,iv,data){const w=expand(key),c=new Uint8Array(iv),o=new Uint8Array(data.length);for(let i=0;i<data.length;i+=16){const k=enc(w,c);for(let j=0;j<16&&i+j<data.length;j++)o[i+j]=data[i+j]^k[j];for(let j=15;j>=0;j--){c[j]=(c[j]+1)&255;if(c[j])break}}return o}
+ const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+ const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const cat=(...a)=>{const r=new Uint8Array(a.reduce((x,y)=>x+y.length,0));let o=0;a.forEach(x=>{r.set(x,o);o+=x.length});return r};
+ const IT=100000;
+ /* Schlüssel einmal je Sitzung ableiten (PBKDF2 ist bewusst langsam), danach jede Sicherung mit neuem Zufalls-IV */
+ function schluessel(pw,salt){salt=salt||crypto.getRandomValues(new Uint8Array(16));return {salt,k:pbkdf2(new TextEncoder().encode(pw),salt,IT,64)}}
+ const pruef=K=>b64(hmac(K.k.subarray(32),new TextEncoder().encode('ewh-notenbuch-pruefwert')));
+ function verschl(obj,K){const iv=crypto.getRandomValues(new Uint8Array(16)),ct=ctr(K.k.subarray(0,32),iv,new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({format:'ewh-notenbuch-1',kdf:'pbkdf2-sha256',it:IT,salt:b64(K.salt),iv:b64(iv),ct:b64(ct),mac:b64(hmac(K.k.subarray(32),cat(K.salt,iv,ct)))})}
+ const verschluesseln=(obj,pw)=>verschl(obj,schluessel(pw));
+ function entschluesseln(txt,pw){const j=JSON.parse(txt);if(j.format!=='ewh-notenbuch-1')throw new Error('Das ist keine Notenbuch-Sicherung.');
+  const salt=ub64(j.salt),iv=ub64(j.iv),ct=ub64(j.ct),k=pbkdf2(new TextEncoder().encode(pw),salt,j.it,64),m=hmac(k.subarray(32),cat(salt,iv,ct)),soll=ub64(j.mac);
+  if(m.length!==soll.length||m.some((x,i)=>x!==soll[i]))throw new Error('Falscher Code (oder Datei beschädigt).');
+  return JSON.parse(new TextDecoder().decode(ctr(k.subarray(0,32),iv,ct)))}
+ function entschlK(txt,K){const j=typeof txt==='string'?JSON.parse(txt):txt;if(j.salt!==b64(K.salt))throw new Error('Diese Sicherung gehört zu einem älteren Code.');
+  const iv=ub64(j.iv),ct=ub64(j.ct),m=hmac(K.k.subarray(32),cat(K.salt,iv,ct)),soll=ub64(j.mac);
+  if(m.length!==soll.length||m.some((x,i)=>x!==soll[i]))throw new Error('Sicherung beschädigt.');
+  return JSON.parse(new TextDecoder().decode(ctr(K.k.subarray(0,32),iv,ct)))}
+ return {sha256,hmac,pbkdf2,ctr,SB,b64,ub64,schluessel,pruef,verschl,verschluesseln,entschluesseln,entschlK};
+})();
+/* ---------- Automatische, verschlüsselte Sicherung auf dem Mac (Passwort nur im Arbeitsspeicher) ---------- */
+let KEY=null,NBLISTE=[],macT=null,macDirty=false,macLauf=false;
+const macFrisch=()=>!!(KEY&&!macDirty&&!macLauf&&MACST.t&&!MACST.fehler&&isoVon(MACST.t)===heute());
+let MACST=(()=>{try{return JSON.parse(localStorage.getItem(DB+'-mac'))||{}}catch(e){return {}}})();
+const wann=t=>{const d=new Date(t),h=new Date(),z=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,tg=Math.round((new Date(h.toDateString())-new Date(d.toDateString()))/864e5);
+ return tg===0?`heute ${z}`:tg===1?`gestern ${z}`:`${d.getDate()}.${d.getMonth()+1}. ${z}`};
+function macChip(){if(!NB||(!NB.klassen.length&&!S))return '';
+ if(SCHULE){const t=!KEY?'⚠ Sicherung: Code eingeben':MACST.t?(macDirty?`↑ Zum Mac sichern · zuletzt ${wann(MACST.t)}`:`✓ zum Mac geschickt · ${wann(MACST.t)}`):'↑ Zum Mac sichern';
+  const w=!KEY||(macDirty&&(!MACST.t||Date.now()-MACST.t>3*864e5));return `<button class="macst${w?' w':''}" id="macst" data-a="${KEY?'macSend':'nbDlg'}" data-x="pw">${t}</button>`}
+ const lang=MACST.t&&Date.now()-MACST.t>3*864e5;
+ const [w,t]=!KEY?[1,'⚠ Mac-Sicherung aus – Code eingeben']:MACST.fehler?[1,`⚠ Mac nicht erreichbar${MACST.t?' · zuletzt '+wann(MACST.t):''}`]:MACST.t?[lang?1:0,`✓ auf dem Mac gesichert · ${wann(MACST.t)}`]:[0,'Mac-Sicherung startet …'];
+ return `<button class="macst${w?' w':''}" id="macst" data-a="nbDlg" data-x="${KEY?'sicherung':'pw'}">${t}</button>`}
+function macChipNeu(){const el=$('#macst');if(el)el.outerHTML=macChip()}
+/* höchstens alle 4 s eine Kopie; eine schon geplante frühere Kopie wird nicht verschoben */
+let macDue=0;
+function macNb(wait=4000){if(!NB)return;macDirty=true;if(!KEY||!AMMAC)return;const due=Date.now()+wait;if(macT&&macDue<=due)return;clearTimeout(macT);macDue=due;macT=setTimeout(macJetzt,wait)}
+async function macJetzt(){clearTimeout(macT);macT=null;if(!KEY||!macDirty)return;macDirty=false;macLauf=true;
+ try{const txt=NBC.verschl({app:'ewh-notenbuch',zeit:new Date().toISOString(),nb:NB,ka:S||null},KEY);
+  const r=await fetch('/nb-sicherung',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:txt});if(!r.ok)throw new Error(r.status);
+  MACST={t:Date.now()}}catch(e){MACST=Object.assign({},MACST,{fehler:true});macDirty=true}
+ try{localStorage.setItem(DB+'-mac',JSON.stringify(MACST))}catch(e){}macLauf=false;macChipNeu();if(ui.dlg==='sicherung'||ui.dlg==='fertig')render()}
+async function ladeNbListe(){if(!AMMAC)return;try{const r=await fetch('/nb-sicherung',{cache:'no-store'});if(r.ok){NBLISTE=(await r.json()).liste||[];render()}}catch(e){}}
+/* Passwort setzen/prüfen → Sitzungsschlüssel. Prüfwert (HMAC) liegt im Notenbuch, das Passwort nirgends. */
+function pwAnnehmen(pw,neu){
+ if(NB.pw&&!neu){const K=NBC.schluessel(pw,NBC.ub64(NB.pw.salt));if(NBC.pruef(K)!==NB.pw.chk)return false;KEY=K;return true}
+ KEY=NBC.schluessel(pw);NB.pw={salt:NBC.b64(KEY.salt),chk:NBC.pruef(KEY),pin:true};nbSave();return true}
+/* 4-stelliger Code über das Ziffernblatt; neu = festlegen (zweimal), sonst prüfen */
+const pinNeu=()=>!NB.pw||!NB.pw.pin||!!ui.pwNeu;
+function pinFertig(){const c=ui.pin;ui.pin='';
+ if(pinNeu()){if(!ui.pin1){ui.pin1=c;ui.fehler='';render();return}
+  const a=ui.pin1;ui.pin1='';if(a!==c){ui.fehler='Die beiden Codes sind verschieden. Bitte noch einmal.';render();return}nbPw(c,true);return}
+ nbPw(c,false)}
+function nbPw(c,neu){ui.busy=true;ui.fehler='';render();
+ setTimeout(()=>{const ok=pwAnnehmen(c,neu);ui.busy=false;if(!ok){ui.fehler='Der Code stimmt nicht.';render();return}
+  ui.dlg=ui.pwZurueck||null;ui.pwZurueck=null;ui.pwNeu=false;const n=ui.nachPin;ui.nachPin=null;render();macNb(0);if(S)macKopie();if(n)act(n.a,n.d||{})},30)}
+function nbSichern(){
+ if(!KEY){ui.nachPin={a:'nbDlg',d:{x:'sich'}};ui.dlg='pw';render();return}
+ ui.busy=true;ui.fehler='';render();
+ setTimeout(()=>{try{
+  const txt=NBC.verschl({app:'ewh-notenbuch',zeit:new Date().toISOString(),nb:NB,ka:S||null},KEY);macNb(0);
+  if(ui.sichUrl)URL.revokeObjectURL(ui.sichUrl);ui.sichUrl=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'}));ui.sichName=`Notenbuch-Sicherung_${heute()}.ewhnb`}
+  catch(e){ui.fehler=e.message}ui.busy=false;render()},30);
+}
+function nbLaden(){
+ const pw=$('#pwL').value,w=ui.ladeQ||(NBLISTE.length?'mac':'datei');
+ let quelle;
+ if(w==='mac'){const b=NBLISTE[ui.ladeI||0];if(!b){ui.fehler='Keine Sicherung ausgewählt.';render();return}
+  quelle=()=>fetch('/nb-sicherung/'+encodeURIComponent(b.datei),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Mac nicht erreichbar.');return r.text()})}
+ else{const f=$('#sf').files[0];if(!f){ui.fehler='Bitte die Sicherungsdatei auswählen.';render();return}quelle=()=>f.text()}
+ if(!pw){ui.fehler='Bitte den Code eingeben.';render();return}
+ ui.busy=true;ui.fehler='';render();
+ quelle().then(txt=>new Promise(r=>setTimeout(r,30)).then(()=>{const d=NBC.entschluesseln(txt,pw);if(!d||!d.nb||!Array.isArray(d.nb.klassen))throw new Error('Inhalt unbekannt.');
+  NB=d.nb;nbMigrieren();eigReg();ORD={};if(d.ka&&!S){S=d.ka;undo=[];save()}
+  if(/^\d{4}$/.test(pw)){if(!pwAnnehmen(pw,false))pwAnnehmen(pw,true)}else if(KEY)NB.pw={salt:NBC.b64(KEY.salt),chk:NBC.pruef(KEY),pin:true};else NB.pw=Object.assign({},NB.pw,{pin:false});
+  ui.dlg=null;ui.nbK=null;ui.nbKid=null;ui.busy=false;return nbSave()}))
+  .then(()=>{if(!KEY)ui.dlg='pw';render();macNb(0)}).catch(e=>{ui.busy=false;ui.fehler=e.message;render()});
+}
+
+/* ---------- Aktionen ---------- */
+function act(a,d={}){
+ if(a.startsWith('nb'))return nbAct(a,d);
+ if(a==='ewhWahl'){ewhWahl(d.x);return}
+ if(a==='finishGo'){finishGo();return}
+ if(a==='ipadOk'){const p=ui.ipad&&ui.ipad[+d.x];if(p)setTimeout(()=>{p.ok=true;render()},400);return}
+ if(a==='ipadZu'){ipadWeg();ui.dlg=null;render();return}
+ if(a==='home'){VIEW='nb';ui.dlg=null;ui.ov=null;render();return}
+ const s=S&&stu(),l=d.l&&LINES.find(x=>x.id===d.l),N=S&&S.st.length,T=EWH.tasks.length;
+ switch(a){
+ case 'begin':{const n=(+$('#nAll').value||0)-(+$('#nIll').value||0);if(n<1||n>60||!ui.ewhSel)return;S={id:String(Date.now()),ewh:ui.ewhSel,st:Array.from({length:n},newStu),si:0,ti:0,mode:'S',side:false,sol:true};undo=[];save();break}
+ case 'named':{if(d.k){const K=nbK(S.klasse),kk=K&&K.kids.find(x=>x.id===d.k);if(!kk)return;S.krank=(S.krank||[]).filter(i=>i!==d.k);change(x=>{x.kid=kk.id;x.name=kv(kk)});if(S.ti>=T&&S.mode==='S')S.ti=0;break}
+  const v=$('#nm').value.trim();if(!v)return;change(x=>{x.name=v;delete x.kid});if(S.ti>=T&&S.mode==='S')S.ti=0;break}
+ case 'rename':change(x=>{x.name='';delete x.kid});return;
+ case 'kaK':ui.kaK=d.k||null;ui.krank=[];ui.ohne=false;break;
+ case 'ohne':ui.ohne=!ui.ohne;ui.kaK=null;break;
+ case 'krank':{const i=ui.krank.indexOf(d.c);if(i<0)ui.krank.push(d.c);else ui.krank.splice(i,1);render();return}
+ case 'beginK':{const K=nbK(ui.kaK);if(!K||!ui.ewhSel)return;const n=aktiv(K).length-ui.krank.length;if(n<1)return;S={id:String(Date.now()),ewh:ui.ewhSel,klasse:K.id,krank:[...ui.krank],st:Array.from({length:n},newStu),si:0,ti:0,mode:'S',side:false,sol:true};undo=[];save();break}
+ case 'set':change(x=>x.v[l.id]=+d.x);return;
+ case 'half':ui.half[l.id]=!ui.half[l.id];break;
+ case 'chk':change(x=>{const st=x.chk[l.id]=x.chk[l.id]||[];st[+d.i]=+d.x;x.v[l.id]=Math.min(l.max,ceilH(l.chk.reduce((a,c,i)=>a+(st[i]||0)*c.p,0)))});return;
+ case 'cnt':change(x=>{const n=Math.max(0,(x.cnt[l.cnt]||0)+ +d.x);x.cnt[l.cnt]=n;x.v[l.id]=Math.max(0,ceilH(l.max-.25*n))});return;
+ case 'full':change(x=>EWH.tasks[S.ti].lines.forEach(l=>{x.v[l.id]=l.max;if(l.chk)x.chk[l.id]=l.chk.map(()=>1);if(l.cnt)x.cnt[l.cnt]=0}));return;
+ case 'tab':S.ti=+d.i;break;
+ case 'next':S.ti=Math.min(T,S.ti+1);break;
+ case 'prev':S.ti=Math.max(0,S.ti-1);break;
+ case 'nextStu':if(S.si<N-1){S.si++;if(S.mode==='S')S.ti=0}else if(S.mode==='A'&&S.ti<T){S.ti++;S.si=0}else{ui.ov='list'}break;
+ case 'prevStu':S.si=Math.max(0,S.si-1);break;
+ case 'go':S.si=+d.i;if(S.mode==='S'&&!isDone(stu()))S.ti=Math.min(S.ti,T);break;
+ case 'mode':S.mode=d.x;if(S.mode==='A'&&S.ti>=T)S.ti=0;break;
+ case 'side':S.side=!S.side;break;
+ case 'sol':S.sol=!S.sol;break;
+ case 'ov':ui.ov=d.x||null;break;
+ case 'mac':macSave();return;
+case 'macSend':macSend();return;
+case 'macHolen':window.open(MAC+'/f/holen','_blank');return;
+case 'finishSchule':{if(!S)return;MACST={t:Date.now()};macDirty=false;ui.abGesendet=false;act('finishYes');if(!S&&ui.dlg==='fertig')ui.dlg=null;render();return}
+ case 'print':try{window.print()}catch(e){}return;
+ case 'undo':doUndo();return;
+ case 'menu':ui.dlg='menu';break;
+ case 'dlg':ui.dlg=d.x;break;
+ case 'dlgx':ui.dlg=null;ui.edK=null;ui.pwZurueck=null;ui.nachPin=null;ui.pin='';ui.pin1='';ui.pwNeu=false;break;
+ case 'pick':{const ta=$('#com');if(ta&&document.activeElement===ta){s.com=ta.value;ta.blur()}ui.pick=d.t;ui.sel=[];ui.dlg='pick';break}
+ case 'thema':{const i=ui.sel.indexOf(d.t);if(i<0)ui.sel.push(d.t);else ui.sel.splice(i,1);break}
+ case 'themaOk':{const tpl=ui.pick,ts=ui.sel;ui.dlg=null;ui.pick=null;ui.sel=[];if(tpl&&ts.length)themenRein(tpl,ts);else render();return}
+ case 'comUndo':{const h=ui.ch[S.si];if(!h||!h.length)return;const v=h.pop();s.com=v;ui.comT=0;save();render();return}
+ case 'tipp':case 'comClr':{const ta=$('#com');if(ta&&document.activeElement===ta){s.com=ta.value;ta.blur()}}
+ if(a==='tipp'){change(x=>{comPush(x.com);const c=x.com.trimEnd();x.com=(c?c+' ':'')+d.t});return}
+  if(!s.com)return;change(x=>{comPush(x.com);x.com=''});return;
+ case 'stp':change(x=>{x.stp=x.stp===d.x?'':d.x;delete x.sps});return;
+ case 'vorschau':ewhVorschau();return;
+ case 'restore':{const b=SICHER[+d.i];if(!b)return;if(!KEY){ui.nachPin={a:'restore',d:{i:d.i}};ui.dlg='pw';ui.pin='';break}try{S=NBC.entschlK(b.blob,KEY)}catch(e){info('⚠ '+e.message);return}undo=[];save();break}
+ case 'addStu':S.st.push(newStu());ui.dlg=null;break;
+ case 'delYes':{if(S.st.length<2)return;const r=S.si;S.st.splice(r,1);
+  undo=undo.filter(u=>u.si!==r).map(u=>u.si>r?Object.assign(u,{si:u.si-1}):u);
+  const ch={};Object.keys(ui.ch).forEach(k=>{k=+k;if(k<r)ch[k]=ui.ch[k];else if(k>r)ch[k-1]=ui.ch[k]});ui.ch=ch;
+  S.si=Math.min(r,S.st.length-1);if(S.mode==='S'&&!isDone(stu()))S.ti=0;ui.dlg=null;break}
+ case 'wipeYes':case 'finishYes':{if(a==='finishYes'){const K=nbK(S.klasse);if(!K||!macFrisch())return;nbSyncKA();const A=K.ka.find(x=>x.id===S.id);if(A)A.abgeschlossen=heute();
+   clearTimeout(kopieT);if(AMMAC&&KEY)fetch('/sicherung',{method:'POST',headers:{'Content-Type':'application/json'},body:kaHuelle(Object.assign({},S,{abgeschlossen:heute()}))}).catch(()=>{});
+   ui.nbK=K.id;ui.nbKid=null;ui.km='tab';VIEW='nb'}
+  else{const K=nbK(S.klasse);if(K){K.ka=K.ka.filter(x=>!(x.id===S.id&&x.quelle==='korrektur'));ui.nbK=K.id;ui.nbKid=null;ui.km='tab'}
+   clearTimeout(kopieT);if(AMMAC&&KEY&&S.id)fetch('/sicherung',{method:'POST',headers:{'Content-Type':'application/json'},body:kaHuelle(Object.assign({},S,{abgeschlossen:'verworfen'}))}).catch(()=>{});
+   if(NB)VIEW='nb'}
+  SICHER=SICHER.filter(b=>b.id!==String(S.id));S=null;undo=[];Object.assign(ui,{half:{},dlg:null,ov:null,ch:{},sel:[],krank:[],kaK:null,mac:'',ipadFehler:''});wipe();nbSave();render();return}
+ default:return;
+ }
+ if(S)save();render();
+ if(a==='tab'||a==='next'||a==='prev'||a==='nextStu'||a==='go'){const sc=$('.scroll');if(sc)sc.scrollTop=0}
+}
+document.addEventListener('change',e=>{if(e.target.id==='ewhDatei'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';ewhHochladen(f)}});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.classList.contains('dlg')&&e.target.closest('[data-stop]'))return;act(el.dataset.a,el.dataset)});
+window.addEventListener('pagehide',()=>{if(S)save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(S)save();macJetzt()}else if(macDirty)macNb(0)});
+
+(async()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ S=await load();NB=(await nbLoad())||nbNeu();ui.hj=hjVon(heute());if(nbMigrieren())nbSave();eigReg();if(S&&S.klasse)nbSyncKA();
+ if(NB.klassen.length||S)ui.dlg='pw';render();ladeUnterschrift();ladeSicherungen();ladeNbListe()})();
+if(SCHULE){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+}
+</script>
+</body>
+</html>
