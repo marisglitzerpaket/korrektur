@@ -16,6 +16,9 @@ button{font:inherit;padding:14px 20px;border-radius:12px;border:0;background:#2f
 <p>Nur im Heim-WLAN. Es wird nur das Testwort „Hallo Mac“ geschickt, keine Daten.</p>
 <button id="b1">Test 1: Zum Mac (Nummer)</button>
 <button id="b2">Test 2: Zum Mac (Name)</button>
+<button id="b3">Test 3: Daten in der Adresse</button>
+<button id="b4">Test 4: Daten als Formular</button>
+<form id="f4" method="post" action="http://192.168.178.126:8091/formular" target="_blank" style="display:none"><input type="hidden" name="daten" id="f4d"></form>
 <div id="log">Noch nichts getestet.</div>
 <script>
 const ZIELE={b1:'http://192.168.178.126:8091/annahme.html',b2:'http://MacBook-Air-von-Julia.local:8091/annahme.html'};
@@ -37,6 +40,11 @@ window.addEventListener('message',e=>{
 });
 document.getElementById('b1').onclick=()=>start('b1');
 document.getElementById('b2').onclick=()=>start('b2');
+const probe=()=>JSON.stringify({test:'Hallo Mac',zeit:Date.now(),fuell:'x'.repeat(300000)});
+document.getElementById('b3').onclick=()=>{document.getElementById('log').textContent='Test 3 gestartet – schau ins neue Fenster.';
+  window.open('http://192.168.178.126:8091/annahme.html#'+encodeURIComponent(probe()),'_blank')};
+document.getElementById('b4').onclick=()=>{document.getElementById('log').textContent='Test 4 gestartet – schau ins neue Fenster.';
+  document.getElementById('f4d').value=probe();document.getElementById('f4').submit()};
 log(window.navigator.standalone?'(läuft als Home-Bildschirm-App)':'(läuft in Safari)');
 </script>
 </body>
